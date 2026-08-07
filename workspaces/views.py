@@ -1,5 +1,5 @@
 from rest_framework import generics
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from .models import Workspace
 from .serializers import WorkspaceSerializer
 
@@ -25,11 +25,14 @@ class WorkspaceDetailView(generics.RetrieveUpdateDestroyAPIView):
     PUT/PATCH: Updates the schema_code when the user types in the editor.
     """
     serializer_class = WorkspaceSerializer
-    permission_classes = [IsAuthenticated]
+    
+    # FIX 1: Allow anyone with the slug link to view and edit this workspace
+    permission_classes = [AllowAny] 
     
     # This tells Django to look for the 'slug' in the URL instead of the ID
     lookup_field = 'slug'
 
     def get_queryset(self):
-        # Security: Ensure they can only fetch/edit workspaces they belong to
-        return Workspace.objects.filter(members=self.request.user)
+        # FIX 2: Since users might not be logged in, we can't filter by request.user.
+        # If they know the exact slug, they are allowed to access the object.
+        return Workspace.objects.all()
