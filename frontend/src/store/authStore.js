@@ -1,34 +1,47 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-const useAuthStore = create(
+export const useAuthStore = create(
   persist(
     (set) => ({
-      // Initial State
-      user: null,
       accessToken: null,
+      refreshToken: null,
       isAuthenticated: false,
+      user: null,
 
-      // Actions
-      login: (userData, token) =>
+      login: (data) => {
+        const access = data.access;
+        let parsedUser = null;
+        try {
+          const payload = access.split('.')[1];
+          // base64url -> base64
+          const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+          const json = decodeURIComponent(atob(base64).split('').map(function(c) {
+            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+          }).join(''));
+          parsedUser = JSON.parse(json);
+        } catch (e) {
+          parsedUser = null;
+        }
+
         set({
-          user: userData,
-          accessToken: token,
+          accessToken: access,
+          refreshToken: data.refresh,
           isAuthenticated: true,
-        }),
+          user: parsedUser,
+        });
+      },
 
       logout: () =>
         set({
-          user: null,
           accessToken: null,
+          refreshToken: null,
           isAuthenticated: false,
+          user: null,
         }),
     }),
     {
-      // The unique name for this data inside the browser's Local Storage
       name: "colab-auth-storage",
-    },
-  ),
+    }
+  )
 );
-
-export default useAuthStore;

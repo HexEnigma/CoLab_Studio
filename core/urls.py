@@ -7,6 +7,7 @@ from rest_framework_simplejwt.views import (
     TokenRefreshView,
 )
 from workspaces.views import WorkspaceListCreateView, WorkspaceDetailView
+from workspaces.views import PresenceStatsView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -19,4 +20,5 @@ urlpatterns = [
     # Workspace Endpoints
     path('api/v1/workspaces/', WorkspaceListCreateView.as_view(), name='workspace-list-create'),
     path('api/v1/workspaces/<slug:slug>/', WorkspaceDetailView.as_view(), name='workspace-detail'),
+    path('api/v1/presence/', PresenceStatsView.as_view(), name='presence-stats'),
 ]

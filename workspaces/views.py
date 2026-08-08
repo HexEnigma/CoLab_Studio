@@ -2,6 +2,13 @@ from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from .models import Workspace
 from .serializers import WorkspaceSerializer
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from django.db.models import Count
+from .models import ActiveConnection, WorkspaceMember
+from rest_framework.permissions import IsAuthenticated
+from django.utils import timezone
+from datetime import timedelta
 
 class WorkspaceListCreateView(generics.ListCreateAPIView):
     """
@@ -36,3 +43,20 @@ class WorkspaceDetailView(generics.RetrieveUpdateDestroyAPIView):
         # FIX 2: Since users might not be logged in, we can't filter by request.user.
         # If they know the exact slug, they are allowed to access the object.
         return Workspace.objects.all()
+
+
+class PresenceStatsView(APIView):
+    """Return the current active user count and member count for the requesting user."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, *args, **kwargs):
+        # Members: distinct users across all workspaces the user belongs to
+        user_workspaces = Workspace.objects.filter(members=request.user)
+        member_ids = WorkspaceMember.objects.filter(workspace__in=user_workspaces).values_list('user', flat=True).distinct()
+        members_count = member_ids.count()
+
+        # Active: distinct users with recent ActiveConnection entries
+        cutoff = timezone.now() - timedelta(minutes=5)
+        active_count = ActiveConnection.objects.filter(connected_at__gte=cutoff).values('user').distinct().count()
+
+        return Response({'members_count': members_count, 'active_count': active_count})

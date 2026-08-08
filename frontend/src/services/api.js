@@ -1,30 +1,56 @@
 import axios from "axios";
-import useAuthStore from "../store/authStore";
+import { useAuthStore } from "../store/authStore";
 
-// Create a central Axios instance pointing to our Django server
 const api = axios.create({
-  baseURL: "http://127.0.0.1:8000/api/v1/",
+  baseURL: "/api/v1/",
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// Request Interceptor: Attach the JWT Access Token to every outgoing request
+// Automatically attach JWT token
 api.interceptors.request.use(
   (config) => {
-    // Read the token directly from our Zustand global store
     const token = useAuthStore.getState().accessToken;
+
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  },
+  (error) => Promise.reject(error)
 );
 
-// Note: We will add the Response Interceptor (for silent token refreshing)
-// in a later optimization phase once basic login is working.
+// Basic logging for debugging network/auth issues
+api.interceptors.request.use(
+  (config) => {
+    try {
+      console.log("[api] Request ->", config.method, config.baseURL + config.url, config.data);
+    } catch (e) {
+      // swallow
+    }
+    return config;
+  },
+  (err) => {
+    console.error("[api] Request error", err);
+    return Promise.reject(err);
+  }
+);
+
+api.interceptors.response.use(
+  (response) => {
+    try {
+      console.log("[api] Response <-", response.status, response.config.url, response.data);
+    } catch (e) {}
+    return response;
+  },
+  (error) => {
+    try {
+      console.error("[api] Response error", error.message, error.response ? { status: error.response.status, data: error.response.data } : null, error.request ? "request-sent" : "no-request");
+    } catch (e) {}
+    return Promise.reject(error);
+  }
+);
 
 export default api;

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   Code,
@@ -30,6 +30,7 @@ import api from "../services/api";
 import TableNode from "../components/TableNode";
 import { parsePostgreSQL } from '../utils/schemaParser';
 import { getLayoutedElements } from '../utils/layoutUtils';
+import { useAuthStore } from '../store/authStore';
 
 const nodeTypes = {
   tableNode: TableNode,
@@ -80,6 +81,7 @@ function WorkspaceEditorContent() {
   const lastDragTimeRef = useRef(0);
 
   const { fitView } = useReactFlow();
+  const user = useAuthStore((state) => state.user);
 
   // ------------------------------------------------------------------
   // Smart merge: layout new positions but keep manual positions for existing nodes
@@ -241,6 +243,12 @@ function WorkspaceEditorContent() {
     ws.onopen = () => {
       setIsConnected(true);
       console.log("WebSocket connected");
+      // announce presence
+      try {
+        ws.send(JSON.stringify({ type: 'presence.join', payload: { user: { id: user?.id, email: user?.email } } }));
+      } catch (e) {
+        console.warn('Presence announce failed', e);
+      }
     };
 
     ws.onmessage = (event) => {
@@ -302,6 +310,14 @@ function WorkspaceEditorContent() {
     ws.onclose = () => setIsConnected(false);
 
     return () => {
+      // try to announce leave before closing
+      try {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'presence.leave', payload: { user: { id: user?.id, email: user?.email } } }));
+        }
+      } catch (e) {
+        // ignore
+      }
       ws.close();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -374,17 +390,34 @@ function WorkspaceEditorContent() {
   // ------------------------------------------------------------------
   // Render
   // ------------------------------------------------------------------
+  const navigate = useNavigate();
+
+  const handleBack = (e) => {
+    // Prefer internal history when the referrer is same-origin, otherwise safe fallback to /dashboard
+    try {
+      const prev = document.referrer;
+      if (prev && prev.startsWith(window.location.origin)) {
+        navigate(-1);
+        return;
+      }
+    } catch (err) {
+      // ignore and fallback
+    }
+    navigate('/dashboard');
+  };
+
   return (
     <div className="w-screen h-screen bg-[#0a0a0a] text-white flex flex-col overflow-hidden selection:bg-purple-500/30">
       {/* Header */}
       <header className="h-14 border-b border-white/10 bg-[#111111] flex items-center justify-between px-4 shrink-0 z-10">
         <div className="flex items-center gap-4">
-          <Link
-            to="/workspace"
+          <button
+            onClick={handleBack}
             className="p-1.5 hover:bg-white/10 rounded-md text-zinc-400 hover:text-white transition-colors"
+            aria-label="Back to dashboard"
           >
             <ArrowLeft size={18} />
-          </Link>
+          </button>
           <div className="w-px h-6 bg-white/10"></div>
           <button
             onClick={() => setShowEditor(!showEditor)}

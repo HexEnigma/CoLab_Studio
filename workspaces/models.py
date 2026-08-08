@@ -53,3 +53,18 @@ class WorkspaceMember(models.Model):
 
     def __str__(self):
         return f"{self.user.email} - {self.role} in {self.workspace.name}"
+
+
+class ActiveConnection(models.Model):
+    """
+    Tracks a single active WebSocket connection for an authenticated user.
+    Each browser tab/connection creates one row keyed by `channel_name`.
+    The distinct count of `user` across active records is used to compute
+    the number of currently-online users (prevents double-counting tabs).
+    """
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    channel_name = models.CharField(max_length=255, unique=True)
+    connected_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.user.email} @ {self.connected_at.isoformat()} ({self.channel_name})"

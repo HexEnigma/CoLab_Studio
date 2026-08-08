@@ -1,5 +1,50 @@
 import json
 from channels.generic.websocket import AsyncWebsocketConsumer
+from datetime import datetime, timedelta
+from channels.db import database_sync_to_async
+from django.utils import timezone
+from .models import ActiveConnection
+from django.contrib.auth.models import AnonymousUser
+
+
+# Database-backed helpers (module-level so multiple consumers can reuse them)
+@database_sync_to_async
+def register_active_connection_sync(user, channel_name):
+    try:
+        ActiveConnection.objects.update_or_create(channel_name=channel_name, defaults={'user': user})
+    except Exception:
+        pass
+
+
+@database_sync_to_async
+def remove_active_connection_sync(channel_name):
+    try:
+        ActiveConnection.objects.filter(channel_name=channel_name).delete()
+    except Exception:
+        pass
+
+
+@database_sync_to_async
+def compute_active_user_count_sync():
+    try:
+        cutoff = timezone.now() - timedelta(minutes=5)
+        return ActiveConnection.objects.filter(connected_at__gte=cutoff).values('user').distinct().count()
+    except Exception:
+        return 0
+
+
+async def broadcast_presence_update(channel_layer):
+    try:
+        active_count = await compute_active_user_count_sync()
+        await channel_layer.group_send(
+            'presence',
+            {
+                'type': 'presence_update',
+                'message': {'type': 'presence.update', 'payload': {'active_count': active_count}}
+            }
+        )
+    except Exception:
+        pass
 
 class WorkspaceConsumer(AsyncWebsocketConsumer):
     async def connect(self):
@@ -20,6 +65,13 @@ class WorkspaceConsumer(AsyncWebsocketConsumer):
         )
         await self.accept()
 
+        # If the connecting scope has an authenticated user, register their connection
+        user = getattr(self.scope, 'user', None)
+        if user and user.is_authenticated:
+            await register_active_connection_sync(user, self.channel_name)
+            # Broadcast updated active count to the presence group
+            await broadcast_presence_update(self.channel_layer)
+
     async def disconnect(self, close_code):
         # If this user disconnects while holding the lock, force an unlock
         if getattr(self, 'holds_editor_lock', False):
@@ -38,6 +90,15 @@ class WorkspaceConsumer(AsyncWebsocketConsumer):
             self.channel_name
         )
 
+        # Remove any active connection record for this channel
+        try:
+            user = getattr(self.scope, 'user', None)
+            if user and user.is_authenticated:
+                await remove_active_connection_sync(self.channel_name)
+                await broadcast_presence_update(self.channel_layer)
+        except Exception:
+            pass
+
     async def receive(self, text_data=None, bytes_data=None):
         if text_data:
             print(f"⚡ [WS RECEIVE] Received message from browser")
@@ -50,6 +111,15 @@ class WorkspaceConsumer(AsyncWebsocketConsumer):
                     self.holds_editor_lock = True
                 elif message_type == 'unlock_editor':
                     self.holds_editor_lock = False
+
+                # Annotate presence messages with a server timestamp
+                if message_type in ('presence.join', 'presence.leave'):
+                    try:
+                        payload = data.get('payload', {})
+                        payload['server_ts'] = datetime.utcnow().isoformat() + 'Z'
+                        data['payload'] = payload
+                    except Exception:
+                        pass
 
                 # Broadcast the message to everyone in the room
                 await self.channel_layer.group_send(
@@ -72,3 +142,36 @@ class WorkspaceConsumer(AsyncWebsocketConsumer):
         if self.channel_name != sender:
             print(f"📡 [WS BROADCAST] Forwarding message type '{message.get('type')}' to this client")
             await self.send(text_data=json.dumps(message))
+
+    async def presence_update(self, event):
+        message = event['message']
+        await self.send(text_data=json.dumps(message))
+
+
+# A dedicated consumer for app-wide presence (dashboard) subscriptions
+class PresenceConsumer(AsyncWebsocketConsumer):
+    async def connect(self):
+        await self.accept()
+
+        # Add this connection to the shared presence group
+        await self.channel_layer.group_add('presence', self.channel_name)
+
+        user = getattr(self.scope, 'user', None)
+        if user and user.is_authenticated:
+            await register_active_connection_sync(user, self.channel_name)
+            await broadcast_presence_update(self.channel_layer)
+
+    async def disconnect(self, close_code):
+        await self.channel_layer.group_discard('presence', self.channel_name)
+        user = getattr(self.scope, 'user', None)
+        if user and user.is_authenticated:
+            await remove_active_connection_sync(self.channel_name)
+            await broadcast_presence_update(self.channel_layer)
+
+    async def receive(self, text_data=None, bytes_data=None):
+        # Presence consumer doesn't expect payloads from clients right now
+        pass
+
+    async def presence_update(self, event):
+        message = event['message']
+        await self.send(text_data=json.dumps(message))
