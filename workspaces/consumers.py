@@ -50,11 +50,9 @@ class WorkspaceConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         self.slug = self.scope['url_route']['kwargs']['slug']
         
-        # Ensure the group name only contains valid characters
         safe_slug = "".join([c for c in self.slug if c.isalnum() or c in "-_."])
         self.room_group_name = f'workspace_{safe_slug}'
 
-        # Track if this specific connection holds the editor lock
         self.holds_editor_lock = False
 
         print(f"🟢 [WS CONNECT] Browser joined room: {self.room_group_name}")
@@ -65,15 +63,12 @@ class WorkspaceConsumer(AsyncWebsocketConsumer):
         )
         await self.accept()
 
-        # If the connecting scope has an authenticated user, register their connection
         user = getattr(self.scope, 'user', None)
         if user and user.is_authenticated:
             await register_active_connection_sync(user, self.channel_name)
-            # Broadcast updated active count to the presence group
             await broadcast_presence_update(self.channel_layer)
 
     async def disconnect(self, close_code):
-        # If this user disconnects while holding the lock, force an unlock
         if getattr(self, 'holds_editor_lock', False):
             print(f"🔓 [WS DISCONNECT] Force-unlocking editor (user crashed or closed tab)")
             await self.channel_layer.group_send(
@@ -90,7 +85,6 @@ class WorkspaceConsumer(AsyncWebsocketConsumer):
             self.channel_name
         )
 
-        # Remove any active connection record for this channel
         try:
             user = getattr(self.scope, 'user', None)
             if user and user.is_authenticated:
@@ -111,6 +105,18 @@ class WorkspaceConsumer(AsyncWebsocketConsumer):
                     self.holds_editor_lock = True
                 elif message_type == 'unlock_editor':
                     self.holds_editor_lock = False
+
+                # ✅ ADDED: Documentation update handler – broadcast only
+                elif message_type == 'doc_update':
+                    await self.channel_layer.group_send(
+                        self.room_group_name,
+                        {
+                            'type': 'broadcast_doc',
+                            'documentation': data.get('documentation', ''),
+                            'sender_channel_name': self.channel_name
+                        }
+                    )
+                    return  # Exit early so we don't double-broadcast
 
                 # Annotate presence messages with a server timestamp
                 if message_type in ('presence.join', 'presence.leave'):
@@ -138,10 +144,18 @@ class WorkspaceConsumer(AsyncWebsocketConsumer):
         message = event['message']
         sender = event.get('sender_channel_name')
 
-        # Only send the message to clients that are NOT the original sender
         if self.channel_name != sender:
             print(f"📡 [WS BROADCAST] Forwarding message type '{message.get('type')}' to this client")
             await self.send(text_data=json.dumps(message))
+
+    # ✅ ADDED: Handler for documentation updates
+    async def broadcast_doc(self, event):
+        if self.channel_name != event.get('sender_channel_name'):
+            print(f"📡 [WS BROADCAST] Forwarding documentation update to this client")
+            await self.send(text_data=json.dumps({
+                'type': 'doc_update',
+                'documentation': event['documentation']
+            }))
 
     async def presence_update(self, event):
         message = event['message']
@@ -152,8 +166,6 @@ class WorkspaceConsumer(AsyncWebsocketConsumer):
 class PresenceConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         await self.accept()
-
-        # Add this connection to the shared presence group
         await self.channel_layer.group_add('presence', self.channel_name)
 
         user = getattr(self.scope, 'user', None)

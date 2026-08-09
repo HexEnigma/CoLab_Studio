@@ -6,8 +6,8 @@ import uuid
 class WorkspaceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Workspace
-        # Added 'schema_code' to the fields list
-        fields = ['id', 'name', 'slug', 'schema_code', 'created_at', 'updated_at']
+        # ✅ Added 'documentation' to fields
+        fields = ['id', 'name', 'slug', 'schema_code', 'documentation', 'created_at', 'updated_at']
         read_only_fields = ['id', 'slug', 'created_at', 'updated_at']
 
     def create(self, validated_data):

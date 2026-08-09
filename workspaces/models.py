@@ -9,10 +9,16 @@ class Workspace(models.Model):
     name = models.CharField(max_length=255)
     slug = models.SlugField(max_length=255, unique=True, help_text="URL-friendly name")
     
-    # NEW FIELD: This will store the raw text from the Monaco Editor
+    # This will store the raw text from the Monaco Editor
     schema_code = models.TextField(
         default="Table User {\n  id int [pk]\n  name varchar\n}", 
         blank=True
+    )
+    
+    # ✅ Documentation field – added
+    documentation = models.TextField(
+        blank=True,
+        default="# Workspace Documentation\n\nStart writing here..."
     )
     
     created_at = models.DateTimeField(auto_now_add=True)
@@ -47,7 +53,6 @@ class WorkspaceMember(models.Model):
     joined_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        # A user can only have one specific role per workspace
         unique_together = ('workspace', 'user')
         ordering = ['-joined_at']
 

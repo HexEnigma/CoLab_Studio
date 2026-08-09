@@ -5,6 +5,7 @@ import Register from "./pages/Register";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import WorkspaceEditor from "./pages/WorkspaceEditor";
+import WorkspaceDocumentation from "./pages/WorkspaceDocumentation"; // <-- Added import
 
 import ProtectedRoute from "./routes/ProtectedRoute";
 
@@ -32,6 +33,16 @@ function App() {
           element={
             <ProtectedRoute>
               <WorkspaceEditor />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* THE MISSING ROUTE: Workspace Documentation */}
+        <Route
+          path="/workspace/:slug/docs"
+          element={
+            <ProtectedRoute>
+              <WorkspaceDocumentation />
             </ProtectedRoute>
           }
         />

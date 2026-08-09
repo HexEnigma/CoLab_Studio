@@ -5,13 +5,15 @@ import {
   Code,
   Cloud,
   Maximize2,
-  RefreshCw,
   Command,
   Download,
   Copy,
   CheckCircle2,
   X,
   Wifi,
+  PanelLeft,
+  Database,
+  BookOpen,
 } from "lucide-react";
 import Editor from "@monaco-editor/react";
 import {
@@ -22,8 +24,8 @@ import {
   useEdgesState,
   addEdge,
   useReactFlow,
-  Panel,
   ReactFlowProvider,
+  applyNodeChanges,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import api from "../services/api";
@@ -31,6 +33,22 @@ import TableNode from "../components/TableNode";
 import { parsePostgreSQL } from '../utils/schemaParser';
 import { getLayoutedElements } from '../utils/layoutUtils';
 import { useAuthStore } from '../store/authStore';
+
+// Helper: generate a consistent color from a string
+const getTableColor = (name) => {
+  const colors = [
+    '#6366f1', '#8b5cf6', '#a855f7', '#d946ef',
+    '#ec4899', '#f43f5e', '#ef4444', '#f97316',
+    '#f59e0b', '#eab308', '#84cc16', '#22c55e',
+    '#10b981', '#14b8a6', '#06b6d4', '#0ea5e9',
+    '#3b82f6', '#6366f1',
+  ];
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return colors[Math.abs(hash) % colors.length];
+};
 
 const nodeTypes = {
   tableNode: TableNode,
@@ -50,13 +68,6 @@ function CanvasControls({ handleCodeChange, code }) {
       >
         <Maximize2 size={14} /> Fit View
       </button>
-      <div className="w-px h-4 bg-white/10"></div>
-      <button
-        onClick={handleRecalculate}
-        className="p-2 hover:bg-white/10 rounded text-zinc-400 hover:text-purple-400 transition-colors flex items-center gap-1.5 text-xs font-medium"
-      >
-        <RefreshCw size={14} /> Reset Layout
-      </button>
     </div>
   );
 }
@@ -69,24 +80,35 @@ function WorkspaceEditorContent() {
 
   const [isSaving, setIsSaving] = useState(false);
   const [showEditor, setShowEditor] = useState(true);
+  const [showSidebar, setShowSidebar] = useState(true);
   const [isConnected, setIsConnected] = useState(false);
-  const [isEditorLocked, setIsEditorLocked] = useState(false); // <-- NEW
+  const [isEditorLocked, setIsEditorLocked] = useState(false);
 
   const [showExport, setShowExport] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  // --- Persistent widths from localStorage ---
+  const [leftSidebarWidth, setLeftSidebarWidth] = useState(() =>
+    parseInt(localStorage.getItem('colab_sidebar_width')) || 240
+  );
+  const [editorWidth, setEditorWidth] = useState(() =>
+    parseInt(localStorage.getItem('colab_editor_width')) || 380
+  );
 
   const editorRef = useRef(null);
   const saveTimeoutRef = useRef(null);
   const wsRef = useRef(null);
   const lastDragTimeRef = useRef(0);
 
-  const { fitView } = useReactFlow();
+  const { fitView, setCenter } = useReactFlow();
   const user = useAuthStore((state) => state.user);
+  const navigate = useNavigate();
 
   // ------------------------------------------------------------------
-  // Smart merge: layout new positions but keep manual positions for existing nodes
+  // Smart merge: run Dagre, then override with saved positions
   // ------------------------------------------------------------------
-  const updateCanvasWithSmartMerge = (tables, relationships) => {
+  const updateCanvasWithSmartMerge = useCallback((tables, relationships) => {
+    // 1. Build base nodes and edges
     const baseNodes = tables.map((table) => ({
       id: table.name,
       type: 'tableNode',
@@ -94,6 +116,7 @@ function WorkspaceEditorContent() {
       data: {
         name: table.name,
         columns: table.columns,
+        color: getTableColor(table.name),
       },
     }));
 
@@ -106,61 +129,63 @@ function WorkspaceEditorContent() {
       type: 'smoothstep',
       animated: true,
       style: { stroke: '#6366f1', strokeWidth: 2.5 },
+      pathOptions: { borderRadius: 15 },
     }));
 
-    const { nodes: idealNodes, edges: newEdges } = getLayoutedElements(
+    // 2. Run Dagre to get the optimal layout
+    const { nodes: layoutedNodes, edges: newEdges } = getLayoutedElements(
       baseNodes,
       baseEdges,
       'LR'
     );
 
+    // 3. Override with saved positions from localStorage
+    const savedPositions = JSON.parse(localStorage.getItem('colab_node_positions')) || {};
+    const finalNodes = layoutedNodes.map((node) => {
+      if (savedPositions[node.id]) {
+        node.position = savedPositions[node.id];
+      }
+      return node;
+    });
+
+    // 4. Preserve any existing manual drags (though savedPositions already does that)
     setNodes((currentNodes) => {
-      return idealNodes.map((idealNode) => {
-        const existingNode = currentNodes.find((n) => n.id === idealNode.id);
-        if (existingNode) {
-          return {
-            ...idealNode,
-            position: existingNode.position,
-          };
+      return finalNodes.map((finalNode) => {
+        const existing = currentNodes.find((n) => n.id === finalNode.id);
+        if (existing) {
+          return finalNode; // keep the overridden position
         }
-        return idealNode;
+        return finalNode;
       });
     });
 
     setEdges(newEdges);
-  };
+  }, [setNodes, setEdges]);
 
   // ------------------------------------------------------------------
-  // Reset Layout – forces Dagre layout and broadcasts the new grid
+  // Save positions on every node change (drag)
   // ------------------------------------------------------------------
-  const onResetLayout = useCallback(() => {
-    const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(
-      nodes,
-      edges,
-      'LR'
-    );
-
-    setNodes([...layoutedNodes]);
-    setEdges([...layoutedEdges]);
-
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({
-        type: 'layout_reset',
-        payload: layoutedNodes.map(n => ({ id: n.id, position: n.position }))
-      }));
-    }
-
-    setTimeout(() => fitView({ duration: 800, padding: 0.2 }), 50);
-  }, [nodes, edges, setNodes, setEdges, fitView]);
+  const handleNodesChange = useCallback(
+    (changes) => {
+      setNodes((nds) => {
+        const updatedNodes = applyNodeChanges(changes, nds);
+        const positions = {};
+        updatedNodes.forEach((n) => {
+          positions[n.id] = n.position;
+        });
+        localStorage.setItem('colab_node_positions', JSON.stringify(positions));
+        return updatedNodes;
+      });
+    },
+    [setNodes]
+  );
 
   // ------------------------------------------------------------------
   // Broadcast individual node drags (Throttled)
   // ------------------------------------------------------------------
   const onNodeDrag = (event, node) => {
     const now = Date.now();
-    
     if (now - lastDragTimeRef.current < 50) return;
-    
     lastDragTimeRef.current = now;
 
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
@@ -168,8 +193,8 @@ function WorkspaceEditorContent() {
         type: 'node_move',
         payload: {
           id: node.id,
-          position: node.position
-        }
+          position: node.position,
+        },
       }));
     }
   };
@@ -205,9 +230,7 @@ function WorkspaceEditorContent() {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({
         type: 'schema_update',
-        payload: {
-          code: newCode
-        }
+        payload: { code: newCode },
       }));
     }
 
@@ -254,7 +277,6 @@ function WorkspaceEditorContent() {
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data);
 
-      // Handle lock/unlock messages
       if (data.type === 'lock_editor') {
         setIsEditorLocked(true);
         return;
@@ -275,7 +297,6 @@ function WorkspaceEditorContent() {
           }
           break;
         }
-
         case 'node_move': {
           setNodes((currentNodes) =>
             currentNodes.map((node) => {
@@ -287,7 +308,6 @@ function WorkspaceEditorContent() {
           );
           break;
         }
-
         case 'layout_reset': {
           setNodes((currentNodes) =>
             currentNodes.map((node) => {
@@ -301,7 +321,6 @@ function WorkspaceEditorContent() {
           setTimeout(() => fitView({ duration: 800, padding: 0.2 }), 50);
           break;
         }
-
         default:
           console.warn('Unknown WebSocket message type:', data.type);
       }
@@ -310,21 +329,18 @@ function WorkspaceEditorContent() {
     ws.onclose = () => setIsConnected(false);
 
     return () => {
-      // try to announce leave before closing
       try {
         if (ws && ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({ type: 'presence.leave', payload: { user: { id: user?.id, email: user?.email } } }));
         }
-      } catch (e) {
-        // ignore
-      }
+      } catch (e) { /* ignore */ }
       ws.close();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
   // ------------------------------------------------------------------
-  // Original helper functions (unchanged)
+  // Original helper functions
   // ------------------------------------------------------------------
   const onConnect = (params) => setEdges((eds) => addEdge(params, eds));
 
@@ -377,35 +393,102 @@ function WorkspaceEditorContent() {
 
   const handleEditorMount = (editor, monaco) => {
     editorRef.current = editor;
-    // Add Ctrl+S command
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
       const currentValue = editor.getValue();
       forceSave(currentValue);
     });
-    // Attach focus/blur listeners
     editor.onDidFocusEditorText(handleEditorFocus);
     editor.onDidBlurEditorText(handleEditorBlur);
   };
 
   // ------------------------------------------------------------------
-  // Render
+  // Sidebar: click a table to zoom to it
   // ------------------------------------------------------------------
-  const navigate = useNavigate();
+  const handleTableClick = (nodeId) => {
+    const node = nodes.find((n) => n.id === nodeId);
+    if (node) {
+      setCenter(node.position.x + 100, node.position.y + 100, { zoom: 1.2, duration: 800 });
+    }
+  };
 
-  const handleBack = (e) => {
-    // Prefer internal history when the referrer is same-origin, otherwise safe fallback to /dashboard
+  // ------------------------------------------------------------------
+  // Resize handlers with localStorage persistence
+  // ------------------------------------------------------------------
+  const handleSidebarResize = (e) => {
+    const startX = e.clientX;
+    const startWidth = leftSidebarWidth;
+
+    const onMouseMove = (moveEvent) => {
+      const newWidth = Math.max(150, Math.min(startWidth + moveEvent.clientX - startX, 400));
+      setLeftSidebarWidth(newWidth);
+      localStorage.setItem('colab_sidebar_width', String(newWidth));
+    };
+
+    const onMouseUp = () => {
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+    };
+
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+  };
+
+  const handleEditorResize = (e) => {
+    const startX = e.clientX;
+    const startWidth = editorWidth;
+
+    const onMouseMove = (moveEvent) => {
+      const newWidth = Math.max(200, Math.min(startWidth + moveEvent.clientX - startX, 600));
+      setEditorWidth(newWidth);
+      localStorage.setItem('colab_editor_width', String(newWidth));
+    };
+
+    const onMouseUp = () => {
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+    };
+
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+  };
+
+  // ------------------------------------------------------------------
+  // Import SQL from .sql file
+  // ------------------------------------------------------------------
+  const handleImportSQL = (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const sqlText = e.target.result;
+      setCode(sqlText);
+      const { tables, relationships, error } = parsePostgreSQL(sqlText);
+      if (!error) {
+        updateCanvasWithSmartMerge(tables, relationships);
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = null;
+  };
+
+  // ------------------------------------------------------------------
+  // Back navigation
+  // ------------------------------------------------------------------
+  const handleBack = () => {
     try {
       const prev = document.referrer;
       if (prev && prev.startsWith(window.location.origin)) {
         navigate(-1);
         return;
       }
-    } catch (err) {
-      // ignore and fallback
-    }
-    navigate('/dashboard');
+    } catch (err) {}
+    navigate('/workspace');
   };
 
+  // ------------------------------------------------------------------
+  // Render
+  // ------------------------------------------------------------------
   return (
     <div className="w-screen h-screen bg-[#0a0a0a] text-white flex flex-col overflow-hidden selection:bg-purple-500/30">
       {/* Header */}
@@ -414,11 +497,21 @@ function WorkspaceEditorContent() {
           <button
             onClick={handleBack}
             className="p-1.5 hover:bg-white/10 rounded-md text-zinc-400 hover:text-white transition-colors"
-            aria-label="Back to dashboard"
           >
             <ArrowLeft size={18} />
           </button>
           <div className="w-px h-6 bg-white/10"></div>
+
+          {/* Sidebar Toggle */}
+          <button
+            onClick={() => setShowSidebar(!showSidebar)}
+            className="p-1.5 hover:bg-white/10 rounded-md text-zinc-400 hover:text-white transition-colors"
+            title="Toggle Sidebar"
+          >
+            <PanelLeft size={18} />
+          </button>
+
+          {/* Show/Hide Editor */}
           <button
             onClick={() => setShowEditor(!showEditor)}
             className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold rounded border border-white/5 transition-colors text-zinc-300 flex items-center gap-1.5"
@@ -426,12 +519,35 @@ function WorkspaceEditorContent() {
             <Command size={12} />{" "}
             {showEditor ? "Maximize Diagram" : "Show Editor"}
           </button>
+
+          {/* Documentation Button */}
+          <Link
+            to={`/workspace/${slug}/docs`}
+            className="flex items-center gap-2 p-1.5 hover:bg-white/10 rounded-md text-zinc-400 hover:text-white transition-colors"
+            title="Workspace Documentation"
+          >
+            <BookOpen size={16} />
+            <span className="text-xs font-medium">Docs</span>
+          </Link>
+
           <span className="font-mono text-xs bg-zinc-900 px-2 py-1 rounded border border-white/5 text-purple-400">
             {slug}
           </span>
         </div>
 
         <div className="flex items-center gap-3 text-xs font-medium text-zinc-500">
+          {/* Import SQL Button */}
+          <label className="cursor-pointer flex items-center gap-2 px-3 py-1.5 hover:bg-white/10 rounded-md text-zinc-400 hover:text-white transition-colors text-xs font-medium">
+            <Download size={14} className="rotate-180" />
+            Import SQL
+            <input
+              type="file"
+              accept=".sql"
+              className="hidden"
+              onChange={handleImportSQL}
+            />
+          </label>
+
           {isConnected ? (
             <div
               className="flex items-center gap-1.5 px-2 py-1 rounded bg-blue-500/10 border border-blue-500/20 text-blue-400"
@@ -471,8 +587,53 @@ function WorkspaceEditorContent() {
 
       {/* Main Workspace Area */}
       <div className="w-full flex-1 flex overflow-hidden relative">
+        {/* Left Sidebar for Tables */}
+        {showSidebar && (
+          <div
+            style={{ width: leftSidebarWidth }}
+            className="border-r border-white/10 flex flex-col bg-[#0a0a0a] shrink-0 h-full shadow-2xl z-20 relative"
+          >
+            <div className="h-10 border-b border-white/10 bg-[#141414] flex items-center px-4 text-[11px] font-bold text-zinc-500 uppercase tracking-widest">
+              <Database size={14} className="text-zinc-400 mr-2" />
+              Tables
+              <span className="ml-auto text-[10px] font-normal text-zinc-500">
+                {nodes.filter((n) => n.type === 'tableNode').length}
+              </span>
+            </div>
+            <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
+              {nodes
+                .filter((n) => n.type === 'tableNode')
+                .map((node) => (
+                  <button
+                    key={node.id}
+                    onClick={() => handleTableClick(node.id)}
+                    className="w-full text-left px-3 py-2 text-sm text-zinc-300 hover:text-white hover:bg-white/5 rounded-md flex items-center gap-2 transition-colors"
+                  >
+                    <Database size={14} className="text-purple-400/60" />
+                    <span className="truncate">{node.data.name}</span>
+                  </button>
+                ))}
+              {nodes.filter((n) => n.type === 'tableNode').length === 0 && (
+                <div className="text-xs text-zinc-500 p-3 text-center">
+                  No tables yet
+                </div>
+              )}
+            </div>
+
+            {/* DRAG HANDLE */}
+            <div
+              onMouseDown={handleSidebarResize}
+              className="absolute top-0 -right-1 w-2 h-full cursor-col-resize hover:bg-indigo-500/50 z-30 transition-colors"
+            />
+          </div>
+        )}
+
+        {/* Monaco Editor Panel */}
         {showEditor && (
-          <div className="w-[380px] border-r border-white/10 flex flex-col bg-[#0a0a0a] shrink-0 h-full shadow-2xl z-10">
+          <div
+            style={{ width: editorWidth }}
+            className="border-r border-white/10 flex flex-col bg-[#0a0a0a] shrink-0 h-full shadow-2xl z-10 relative"
+          >
             <div className="h-10 border-b border-white/10 bg-[#141414] flex items-center justify-between px-4 text-[11px] font-bold text-zinc-500 uppercase tracking-widest">
               <span className="flex items-center gap-1.5 text-zinc-400">
                 <Code size={12} /> Schema
@@ -502,10 +663,16 @@ function WorkspaceEditorContent() {
                   lineNumbers: "on",
                   folding: true,
                   padding: { top: 8, bottom: 8 },
-                  readOnly: isEditorLocked, // <-- NEW
+                  readOnly: isEditorLocked,
                 }}
               />
             </div>
+
+            {/* DRAG HANDLE */}
+            <div
+              onMouseDown={handleEditorResize}
+              className="absolute top-0 -right-1 w-2 h-full cursor-col-resize hover:bg-indigo-500/50 z-30 transition-colors"
+            />
           </div>
         )}
 
@@ -514,7 +681,7 @@ function WorkspaceEditorContent() {
             nodes={nodes}
             edges={edges}
             nodeTypes={nodeTypes}
-            onNodesChange={onNodesChange}
+            onNodesChange={handleNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
             onNodeDrag={onNodeDrag}
@@ -526,15 +693,6 @@ function WorkspaceEditorContent() {
           >
             <Background color="#1f1f23" gap={20} size={1} />
             <Controls className="fill-white text-black !bg-zinc-900 !border-white/10 !shadow-none [&>button]:border-b [&>button]:border-white/5 [&>button]:text-white hover:[&>button]:bg-white/5" />
-            
-            <Panel position="top-right">
-              <button
-                onClick={onResetLayout}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded shadow-md transition-colors text-sm font-medium"
-              >
-                Reset Layout
-              </button>
-            </Panel>
 
             <CanvasControls handleCodeChange={handleCodeChange} code={code} />
           </ReactFlow>
@@ -586,9 +744,6 @@ function WorkspaceEditorContent() {
   );
 }
 
-// ------------------------------------------------------------------
-// Wrapper component to provide ReactFlow context
-// ------------------------------------------------------------------
 export default function WorkspaceEditor() {
   return (
     <ReactFlowProvider>
