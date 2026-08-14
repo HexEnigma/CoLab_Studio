@@ -15,7 +15,7 @@ class Workspace(models.Model):
         blank=True
     )
     
-    # ✅ Documentation field – added
+    # Documentation field
     documentation = models.TextField(
         blank=True,
         default="# Workspace Documentation\n\nStart writing here..."
@@ -23,6 +23,13 @@ class Workspace(models.Model):
     
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    
+    # Added explicit owner
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='owned_workspaces'
+    )
     
     # The members of this workspace, connected through our custom membership model
     members = models.ManyToManyField(
@@ -41,20 +48,20 @@ class WorkspaceMember(models.Model):
     Determines exactly what a specific user can do inside a specific workspace.
     """
     ROLE_CHOICES = (
-        ('OWNER', 'Owner'),
-        ('ADMIN', 'Admin'),
-        ('EDITOR', 'Editor'),
-        ('VIEWER', 'Viewer'),
+        ('owner', 'Owner'),
+        ('editor', 'Editor'),
+        ('viewer', 'Viewer'),
     )
 
-    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE)
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    role = models.CharField(max_length=10, choices=ROLE_CHOICES, default='VIEWER')
-    joined_at = models.DateTimeField(auto_now_add=True)
+    # ✅ Changed related_name from 'members' to 'rbac_members'
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name='rbac_members')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='workspace_memberships')
+    role = models.CharField(max_length=10, choices=ROLE_CHOICES, default='viewer')
+    added_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         unique_together = ('workspace', 'user')
-        ordering = ['-joined_at']
+        ordering = ['-added_at']
 
     def __str__(self):
         return f"{self.user.email} - {self.role} in {self.workspace.name}"

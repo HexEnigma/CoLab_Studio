@@ -3,7 +3,7 @@ from channels.generic.websocket import AsyncWebsocketConsumer
 from datetime import datetime, timedelta
 from channels.db import database_sync_to_async
 from django.utils import timezone
-from .models import ActiveConnection
+from .models import ActiveConnection, WorkspaceMember, Workspace  # ✅ Added Workspace
 from django.contrib.auth.models import AnonymousUser
 
 
@@ -33,6 +33,28 @@ def compute_active_user_count_sync():
         return 0
 
 
+# ✅ UPDATED HELPER: Check core ownership first, then RBAC
+@database_sync_to_async
+def get_workspace_role_sync(user, slug):
+    if not user or not user.is_authenticated:
+        return None
+    
+    # ✅ THE FIX: Check core ownership first for older workspaces
+    try:
+        workspace = Workspace.objects.get(slug=slug)
+        if workspace.owner == user:
+            return 'owner'
+    except Workspace.DoesNotExist:
+        pass
+
+    # Fallback to the RBAC table
+    try:
+        member = WorkspaceMember.objects.get(workspace__slug=slug, user=user)
+        return member.role
+    except WorkspaceMember.DoesNotExist:
+        return None
+
+
 async def broadcast_presence_update(channel_layer):
     try:
         active_count = await compute_active_user_count_sync()
@@ -46,6 +68,7 @@ async def broadcast_presence_update(channel_layer):
     except Exception:
         pass
 
+
 class WorkspaceConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         self.slug = self.scope['url_route']['kwargs']['slug']
@@ -55,7 +78,16 @@ class WorkspaceConsumer(AsyncWebsocketConsumer):
 
         self.holds_editor_lock = False
 
-        print(f"🟢 [WS CONNECT] Browser joined room: {self.room_group_name}")
+        # ✅ SECURITY GATE 1: Check Membership
+        user = getattr(self.scope, 'user', None)
+        self.role = await get_workspace_role_sync(user, self.slug)
+        
+        if not self.role:
+            print(f"🚫 [WS CONNECT] Rejected: User not a member of {self.slug}")
+            await self.close()
+            return
+
+        print(f"🟢 [WS CONNECT] Browser joined room: {self.room_group_name} as {self.role.upper()}")
 
         await self.channel_layer.group_add(
             self.room_group_name,
@@ -63,7 +95,6 @@ class WorkspaceConsumer(AsyncWebsocketConsumer):
         )
         await self.accept()
 
-        user = getattr(self.scope, 'user', None)
         if user and user.is_authenticated:
             await register_active_connection_sync(user, self.channel_name)
             await broadcast_presence_update(self.channel_layer)
@@ -100,13 +131,19 @@ class WorkspaceConsumer(AsyncWebsocketConsumer):
                 data = json.loads(text_data)
                 message_type = data.get('type')
 
+                # ✅ SECURITY GATE 2: Prevent Viewers from editing the workspace
+                editing_actions = ['schema_update', 'doc_update', 'node_move', 'layout_reset', 'lock_editor', 'unlock_editor']
+                if message_type in editing_actions and getattr(self, 'role', 'viewer') == 'viewer':
+                    print(f"🛑 [WS SECURITY] Blocked viewer from broadcasting: {message_type}")
+                    return  # Drop the message silently, do not broadcast
+
                 # Update the lock status for this connection
                 if message_type == 'lock_editor':
                     self.holds_editor_lock = True
                 elif message_type == 'unlock_editor':
                     self.holds_editor_lock = False
 
-                # ✅ ADDED: Documentation update handler – broadcast only
+                # Documentation update handler – broadcast only
                 elif message_type == 'doc_update':
                     await self.channel_layer.group_send(
                         self.room_group_name,
@@ -148,7 +185,7 @@ class WorkspaceConsumer(AsyncWebsocketConsumer):
             print(f"📡 [WS BROADCAST] Forwarding message type '{message.get('type')}' to this client")
             await self.send(text_data=json.dumps(message))
 
-    # ✅ ADDED: Handler for documentation updates
+    # Handler for documentation updates
     async def broadcast_doc(self, event):
         if self.channel_name != event.get('sender_channel_name'):
             print(f"📡 [WS BROADCAST] Forwarding documentation update to this client")
