@@ -1,117 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom';
-// lucide icons not required on this page
 import { motion } from 'framer-motion';
-import hero from '../assets/hero.png';
-import reactLogo from '../assets/react.svg';
-import viteLogo from '../assets/vite.svg';
-import colabLogo from '../assets/colab-logo.png';
+import { ArrowRight, Boxes, CheckCircle2, FileText, Layers3, UsersRound } from 'lucide-react';
+import hero from '../assets/hero.png'; import colabLogo from '../assets/colab-logo.png';
+import hamim from '../assets/Hamim.jpeg'; import rafi from '../assets/Rafi.jpeg'; import munna from '../assets/Munna.jpeg';
 
-export default function Landing() {
-  const navigate = useNavigate();
+const features = [{ icon: <Layers3 />, title: 'Workspace Management', text: 'Create, search, open, and organize dedicated system-design workspaces.' }, { icon: <UsersRound />, title: 'Team Collaboration', text: 'Invite members, manage roles, and see active collaborators in real time.' }, { icon: <Boxes />, title: 'Visual System Design', text: 'Design database schemas visually and keep structured workspace documentation.' }, { icon: <CheckCircle2 />, title: 'Project Visibility', text: 'Use dashboards, activity, notifications, and settings to stay organized.' }];
+const productSteps = [{ icon: <Layers3 />, title: 'Create a workspace', text: 'Start every project with a dedicated collaborative environment.' }, { icon: <Boxes />, title: 'Design your system', text: 'Map schemas and turn ideas into clear visual structures.' }, { icon: <UsersRound />, title: 'Collaborate together', text: 'Invite teammates and manage access with clear roles.' }, { icon: <FileText />, title: 'Document and ship', text: 'Keep decisions documented and move forward with confidence.' }];
+const social = { f: <span className="text-base font-bold">f</span>, gh: <span className="text-xs font-bold">GH</span>, in: <span className="text-xs font-bold">in</span> };
+const team = [{ name: 'Hamim Shahriar', role: 'Backend Developer', photo: hamim, bio: 'Hamim develops the reliable backend foundation behind CoLab Studio, including secure APIs, workspace services, and collaboration logic that keeps teams connected.', links: [['f', 'Facebook', 'https://www.facebook.com/share/1CtUktZaFX/'], ['gh', 'GitHub · HexEnigma', 'https://github.com/HexEnigma'], ['in', 'LinkedIn coming soon', '#about']] }, { name: 'Ibrahim Khalil Rafi', role: 'Frontend Developer', photo: rafi, bio: 'Ibrahim builds the responsive CoLab Studio interface and translates complex collaboration workflows into an intuitive, polished experience for every user.', links: [['f', 'Facebook', 'https://www.facebook.com/share/1F5BPVaySs/'], ['gh', 'GitHub', 'https://github.com/ibmrafi69'], ['in', 'LinkedIn', 'https://www.linkedin.com/in/ibrahim-kholil-xyz/']] }, { name: 'Mehedi Hasan Munna', role: 'System Designer', photo: munna, bio: 'Mehedi shapes the system-design workflow for CoLab Studio, helping transform complex project ideas into clear structures that teams can understand and build.', links: [['f', 'Facebook', 'https://www.facebook.com/share/1BUEosKNNj/'], ['gh', 'GitHub · mehedimunnna', 'https://github.com/mehedimunnna'], ['in', 'LinkedIn coming soon', '#about']] }];
 
-  return (
-    <div className="min-h-screen relative bg-[#04050a] text-white font-sans selection:bg-purple-500/30 overflow-hidden">
-
-      {/* Cinematic Background */}
-      <div className="absolute inset-0">
-        <div className="absolute inset-0 bg-gradient-to-br from-[#031026]/80 via-[#071229]/60 to-[#0c0720]/80" />
-        <div className="absolute inset-0 bg-center bg-cover opacity-40" style={{ backgroundImage: `url(${hero})` }} />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
-        <div className="absolute -right-20 -bottom-20 w-96 h-96 rounded-full bg-purple-700/20 blur-3xl" />
-      </div>
-
-      {/* Navbar */}
-      <nav className="relative z-20 flex items-center justify-between px-8 py-6">
-        <div className="flex items-center gap-3">
-          <img src={colabLogo} alt="CoLab Studio" className="w-10 h-10 md:w-14 md:h-14 object-contain" />
-          <div className="text-white font-semibold">CoLab Studio</div>
-        </div>
-
-        <div className="hidden md:flex items-center gap-8 text-sm text-white/80">
-          <a href="#product" className="hover:text-white transition">Product</a>
-          <a href="#features" className="hover:text-white transition">Features</a>
-          <Link to="/dashboard" className="hover:text-white transition">Workspaces</Link>
-          <a href="#about" className="hover:text-white transition">About</a>
-          <a href="#contact" className="hover:text-white transition">Contact</a>
-        </div>
-
-        <div className="flex items-center gap-4">
-          <Link to="/login" className="text-white/80 hover:text-white transition">Log in</Link>
-          <Link to="/register" className="bg-white text-black px-4 py-2 rounded-full font-medium hover:opacity-95 transition">Get Started</Link>
-        </div>
-      </nav>
-
-      {/* Hero */}
-      <header className="relative z-20 flex items-center justify-center text-center px-6" style={{ minHeight: '75vh' }}>
-        <div className="max-w-5xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
-            <div className="inline-flex items-center gap-3 px-3 py-1 rounded-full bg-white/6 border border-white/10 text-xs text-white/80 mb-6">
-              <span className="flex h-2 w-2 rounded-full bg-purple-400 shadow" />
-              COLLABORATE • DESIGN • BUILD
-            </div>
-
-            <h1 className="text-4xl md:text-6xl lg:text-7xl font-extrabold leading-tight mb-6">
-              Build Together.
-              <span className="block text-indigo-200">Create Smarter.</span>
-            </h1>
-
-            <p className="text-lg text-white/75 max-w-2xl mx-auto mb-8">CoLab Studio brings your team together in one collaborative workspace to design, build, organize, and evolve ideas together.</p>
-
-            <div className="flex items-center justify-center gap-4">
-              <button onClick={() => navigate('/register')} className="bg-white text-[#081127] px-6 py-3 rounded-full font-semibold shadow-md hover:scale-[0.995] transition">Start Collaborating</button>
-              <Link to="/dashboard" className="text-white/90 flex items-center gap-2 hover:underline">Explore Workspaces →</Link>
-            </div>
-          </motion.div>
-
-          {/* Hero floating details */}
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }} className="mt-12 flex items-center justify-center gap-6">
-            <div className="flex items-center gap-3 bg-white/6 border border-white/8 rounded-full px-4 py-2 backdrop-blur-sm">
-              <div className="flex -space-x-2">
-                <img src={reactLogo} alt="avatar" className="w-8 h-8 rounded-full ring-2 ring-black/60" />
-                <img src={viteLogo} alt="avatar" className="w-8 h-8 rounded-full ring-2 ring-black/60" />
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-xs font-semibold ring-2 ring-black/60">+3</div>
-              </div>
-              <div className="text-sm text-white/80">3 teammates online • Workspace active</div>
-            </div>
-          </motion.div>
-
-          <div className="mt-14 text-center text-sm text-white/60">
-            One workspace. One team. Endless possibilities.
-            <div className="mt-4 animate-bounce text-white/70">↓</div>
-          </div>
-        </div>
-      </header>
-
-      {/* Features Section */}
-      <section id="features" className="relative z-20 px-6 md:px-12 pb-20 pt-8">
-        <div className="max-w-6xl mx-auto text-center mb-10">
-          <h3 className="text-2xl font-semibold">Everything your team needs to build together.</h3>
-          <p className="text-white/70 max-w-2xl mx-auto mt-3">From the first idea to the final implementation, CoLab Studio keeps your team connected inside one shared workspace.</p>
-        </div>
-
-        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <motion.div whileInView={{ opacity: 1, y: 0 }} initial={{ opacity: 0, y: 12 }} className="p-6 rounded-2xl bg-white/4 border border-white/6">
-            <div className="text-lg font-semibold mb-2">Collaborative Workspaces</div>
-            <div className="text-sm text-white/70">Create shared spaces for your team and projects.</div>
-          </motion.div>
-
-          <motion.div whileInView={{ opacity: 1, y: 0 }} initial={{ opacity: 0, y: 12 }} transition={{ delay: 0.05 }} className="p-6 rounded-2xl bg-white/4 border border-white/6">
-            <div className="text-lg font-semibold mb-2">Real-Time Collaboration</div>
-            <div className="text-sm text-white/70">Work together and keep everyone aligned.</div>
-          </motion.div>
-
-          <motion.div whileInView={{ opacity: 1, y: 0 }} initial={{ opacity: 0, y: 12 }} transition={{ delay: 0.1 }} className="p-6 rounded-2xl bg-white/4 border border-white/6">
-            <div className="text-lg font-semibold mb-2">Visual Project Design</div>
-            <div className="text-sm text-white/70">Turn ideas into structured, visual systems.</div>
-          </motion.div>
-
-          <motion.div whileInView={{ opacity: 1, y: 0 }} initial={{ opacity: 0, y: 12 }} transition={{ delay: 0.15 }} className="p-6 rounded-2xl bg-white/4 border border-white/6">
-            <div className="text-lg font-semibold mb-2">Team Productivity</div>
-            <div className="text-sm text-white/70">Keep projects, discussions and work organized.</div>
-          </motion.div>
-        </div>
-      </section>
-
-    </div>
-  );
-}
+export default function Landing() { const navigate = useNavigate(); return <div className="min-h-screen overflow-hidden bg-[#050914] font-sans text-white"><div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_45%_at_50%_-5%,rgba(96,75,180,0.25),transparent_70%),linear-gradient(135deg,#07142a_0%,#050914_48%,#110721_100%)]" /><nav className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8"><Link to="/" className="flex items-center gap-3"><img src={colabLogo} alt="CoLab Studio" className="h-9 w-9 object-contain" /><span className="text-lg font-semibold sm:text-xl">CoLab Studio</span></Link><div className="hidden gap-7 text-sm text-slate-300 lg:flex"><a href="#product" className="hover:text-white">Product</a><a href="#features" className="hover:text-white">Features</a><Link to="/dashboard" className="hover:text-white">Workspaces</Link><a href="#about" className="hover:text-white">About</a></div><div className="flex gap-3"><Link to="/login" className="hidden text-sm text-slate-300 sm:block">Log in</Link><Link to="/register" className="rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-slate-950">Get Started</Link></div></nav><main className="relative z-10"><header className="mx-auto flex min-h-[calc(100vh-78px)] max-w-6xl items-center justify-center px-5 text-center"><motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} className="max-w-4xl"><div className="mb-7 inline-flex gap-2 rounded-full border border-violet-300/20 bg-white/[0.055] px-3.5 py-1.5 text-xs text-violet-100">COLLABORATE • DESIGN • BUILD</div><h1 className="text-5xl font-extrabold leading-[1.02] sm:text-6xl lg:text-8xl">Build together.<span className="mt-2 block bg-gradient-to-r from-indigo-200 via-violet-200 to-indigo-300 bg-clip-text text-transparent">Create smarter.</span></h1><p className="mx-auto mt-7 max-w-2xl text-lg leading-7 text-slate-300">CoLab Studio brings your team together in one collaborative workspace to design, build, organize, and evolve ideas together.</p><div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row"><button onClick={() => navigate('/register')} className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 font-semibold text-slate-950">Start Collaborating <ArrowRight className="h-4 w-4" /></button><a href="#product" className="rounded-full px-5 py-3.5 text-sm text-slate-200">See how it works</a></div></motion.div></header><section id="product" className="mx-auto max-w-7xl px-5 py-20 sm:px-8"><div className="mx-auto max-w-2xl text-center"><p className="text-sm font-medium text-violet-300">How CoLab works</p><h2 className="mt-3 text-3xl font-semibold sm:text-4xl">From the first idea to a shared system.</h2><p className="mt-4 text-slate-400">A focused workflow that keeps your team, design, and documentation in one place.</p></div><div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">{productSteps.map((step, index) => <article key={step.title} className="rounded-2xl border border-violet-300/[0.12] bg-[#0d1427]/75 p-6"><span className="text-xs font-semibold text-violet-300">0{index + 1}</span><div className="mt-4 flex h-11 w-11 items-center justify-center rounded-xl bg-violet-500/15 text-violet-200">{step.icon}</div><h3 className="mt-5 font-semibold">{step.title}</h3><p className="mt-2 text-sm leading-6 text-slate-400">{step.text}</p></article>)}</div></section><section id="features" className="mx-auto max-w-7xl px-5 py-20 sm:px-8"><div className="mx-auto max-w-2xl text-center"><p className="text-sm font-medium text-violet-300">Everything in one place</p><h2 className="mt-3 text-3xl font-semibold sm:text-4xl">A calmer way to move work forward.</h2></div><div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{features.map((feature) => <article key={feature.title} className="rounded-2xl border border-white/[0.08] bg-white/[0.045] p-6"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-500/15 text-violet-200">{feature.icon}</div><h3 className="mt-5 font-semibold">{feature.title}</h3><p className="mt-2 text-sm leading-6 text-slate-400">{feature.text}</p></article>)}</div></section><section id="about" className="mx-auto max-w-7xl px-5 py-20 sm:px-8"><div className="mx-auto max-w-2xl text-center"><p className="text-sm font-medium text-violet-300">The people behind CoLab</p><h2 className="mt-3 text-3xl font-semibold sm:text-4xl">Meet our team.</h2></div><div className="mt-12 grid gap-5 md:grid-cols-3">{team.map((member, index) => <motion.article key={member.name} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: index * 0.08 }} className="overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0d1427]/85"><div className="aspect-[4/3] overflow-hidden"><img src={member.photo} alt={member.name} className={`h-full w-full object-cover ${member.name === 'Hamim Shahriar' ? 'object-[center_24%]' : 'object-center'}`} /></div><div className="p-5"><h3 className="text-lg font-semibold">{member.name}</h3><p className="mt-1 text-sm font-medium text-violet-300">{member.role}</p><p className="mt-4 min-h-24 border-t border-white/[0.07] pt-4 text-sm leading-6 text-slate-400">{member.bio}</p><div className="mt-4 flex gap-2">{member.links.map(([icon, name, url]) => <a key={name} href={url} target="_blank" rel="noreferrer" aria-label={name} className="flex h-8 min-w-8 items-center justify-center rounded-lg border border-violet-300/20 bg-violet-500/10 px-2 text-violet-200">{social[icon]}</a>)}</div></div></motion.article>)}</div></section></main><footer className="relative z-10 mx-auto flex max-w-7xl justify-between border-t border-white/[0.08] px-5 py-8 text-sm text-slate-500 sm:px-8"><span>© {new Date().getFullYear()} CoLab Studio</span><span>Collaborate. Build. Ship.</span></footer></div>; }

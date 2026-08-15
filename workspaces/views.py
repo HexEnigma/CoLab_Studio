@@ -120,13 +120,21 @@ class PresenceStatsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, *args, **kwargs):
-        # Members: distinct users across all workspaces the user belongs to
-        user_workspaces = Workspace.objects.filter(members=request.user)
+        # Members: distinct users across workspaces the requesting user owns or belongs to.
+        # Counting distinct user IDs prevents the same teammate being counted twice when
+        # they are part of more than one workspace.
+        user_workspaces = Workspace.objects.filter(
+            Q(members=request.user) | Q(owner=request.user)
+        ).distinct()
         member_ids = WorkspaceMember.objects.filter(workspace__in=user_workspaces).values_list('user', flat=True).distinct()
         members_count = member_ids.count()
 
-        # Active: distinct users with recent ActiveConnection entries
+        # Active: only members of those workspaces with a recent connection.
+        # This avoids displaying online users from unrelated teams/workspaces.
         cutoff = timezone.now() - timedelta(minutes=5)
-        active_count = ActiveConnection.objects.filter(connected_at__gte=cutoff).values('user').distinct().count()
+        active_count = ActiveConnection.objects.filter(
+            user_id__in=member_ids,
+            connected_at__gte=cutoff,
+        ).values('user').distinct().count()
 
         return Response({'members_count': members_count, 'active_count': active_count})

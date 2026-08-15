@@ -6,6 +6,10 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import WorkspaceEditor from "./pages/WorkspaceEditor";
 import WorkspaceDocumentation from "./pages/WorkspaceDocumentation"; // <-- Added import
+import Workspaces from "./pages/Workspaces";
+import Activity from "./pages/Activity";
+import Notifications from "./pages/Notifications";
+import Settings from "./pages/Settings";
 
 import ProtectedRoute from "./routes/ProtectedRoute";
 
@@ -27,6 +31,10 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="/workspaces" element={<ProtectedRoute><Workspaces /></ProtectedRoute>} />
+        <Route path="/activity" element={<ProtectedRoute><Activity /></ProtectedRoute>} />
+        <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
+        <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
 
         <Route
           path="/workspace/:slug"

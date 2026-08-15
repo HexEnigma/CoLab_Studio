@@ -204,10 +204,11 @@ export default function Register() {
                 <hr className="flex-1 border-white/6" />
               </div>
 
-              <div className="flex gap-3">
-                <button className="flex-1 py-2.5 rounded-lg border border-white/6 bg-[#0c0d12] hover:bg-[#0e0f15] transition">Google</button>
-                <button className="flex-1 py-2.5 rounded-lg border border-white/6 bg-[#0c0d12] hover:bg-[#0e0f15] transition">GitHub</button>
+              <div className="grid grid-cols-2 gap-3">
+                <button type="button" disabled title="Google sign-up needs OAuth configuration" className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] py-3 text-sm font-medium text-slate-400 opacity-70 cursor-not-allowed"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-xs font-bold text-slate-900">G</span>Google</button>
+                <button type="button" disabled title="Facebook sign-up needs OAuth configuration" className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] py-3 text-sm font-medium text-slate-400 opacity-70 cursor-not-allowed"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1877f2] text-xs font-bold text-white">f</span>Facebook</button>
               </div>
+              <p className="-mt-1 text-center text-xs text-gray-500">Google and Facebook sign-up will be available after OAuth setup.</p>
 
               <p className="mt-6 text-center text-gray-400">Already have an account? <Link to="/login" className="font-semibold text-purple-400 hover:text-purple-300">Sign in</Link></p>
             </form>

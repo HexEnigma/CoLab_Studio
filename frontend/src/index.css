@@ -1,1 +1,272 @@
 @import "tailwindcss";
+
+.theme-light {
+  color-scheme: light;
+}
+
+.theme-light .dashboard-shell {
+  background-color: #eef2ff !important;
+  background-image: radial-gradient(ellipse 80% 55% at 50% -10%, rgb(167 139 250 / 0.25), transparent 68%) !important;
+  color: #172554;
+}
+
+.theme-light .dashboard-shell > header,
+.theme-light .dashboard-shell > .flex > aside {
+  background-color: rgb(248 250 252 / 0.92) !important;
+  border-color: rgb(99 102 241 / 0.16) !important;
+}
+
+.theme-light .dashboard-shell main section,
+.theme-light .dashboard-shell main aside > div {
+  background-color: rgb(255 255 255 / 0.94) !important;
+  border-color: rgb(99 102 241 / 0.18) !important;
+  box-shadow: 0 18px 42px rgb(99 102 241 / 0.12) !important;
+}
+
+.theme-light .dashboard-shell .text-white,
+.theme-light .dashboard-shell .text-slate-100,
+.theme-light .dashboard-shell .text-zinc-100 {
+  color: #172554 !important;
+}
+
+.theme-light .dashboard-shell .text-slate-400,
+.theme-light .dashboard-shell .text-slate-500,
+.theme-light .dashboard-shell .text-zinc-500 {
+  color: #52617d !important;
+}
+
+/* Team section: portrait-aware crop and concise member contribution copy. */
+#about .grid > article:first-child img {
+  object-position: center 24%;
+}
+
+#about .grid > article .p-5::after {
+  display: block;
+  margin-top: 0.8rem;
+  min-height: 3rem;
+  border-top: 1px solid rgb(255 255 255 / 0.07);
+  padding-top: 0.8rem;
+  color: rgb(148 163 184);
+  font-size: 0.8125rem;
+  line-height: 1.35rem;
+}
+
+#about .grid > article:nth-child(1) .p-5::after {
+  content: "Builds the backend services, secure APIs, and collaboration logic that power CoLab Studio.";
+}
+
+#about .grid > article:nth-child(2) .p-5::after {
+  content: "Creates the responsive interface and turns the CoLab workflow into a clear user experience.";
+}
+
+#about .grid > article:nth-child(3) .p-5::after {
+  content: "Shapes system design workflows and helps keep complex product ideas structured and easy to understand.";
+}
+
+/* The card body already carries the member bio from React; avoid rendering it twice. */
+#about .grid > article .p-5::after {
+  content: none !important;
+  display: none !important;
+}
+
+#about .grid > article .p-5 > p:nth-of-type(2) {
+  min-height: 5.5rem !important;
+  font-size: 0.95rem !important;
+  line-height: 1.55rem !important;
+}
+
+.theme-light .workspace-page-surface,
+.theme-light .theme-workspace-card {
+  background: #ffffff !important;
+  border-color: rgb(99 102 241 / 0.18) !important;
+  box-shadow: 0 14px 32px rgb(99 102 241 / 0.1) !important;
+}
+
+.theme-light .workspace-page-search {
+  background: #f8faff !important;
+  border-color: rgb(99 102 241 / 0.2) !important;
+}
+
+.theme-light .workspace-page-search input {
+  background: transparent !important;
+  color: #172554 !important;
+}
+
+.theme-light .theme-workspace-card:hover {
+  background: #f8f7ff !important;
+  border-color: rgb(124 58 237 / 0.48) !important;
+}
+
+/* Keep every interactive surface readable in light mode. */
+.theme-light .dashboard-shell main > div > .mb-8.grid > div,
+.theme-light .dashboard-shell main section .grid > a {
+  background-color: #ffffff !important;
+  border-color: rgb(99 102 241 / 0.18) !important;
+  box-shadow: 0 12px 30px rgb(99 102 241 / 0.1) !important;
+}
+
+.theme-light .dashboard-shell main section .grid > a:hover {
+  background-color: #f8f7ff !important;
+  border-color: rgb(124 58 237 / 0.45) !important;
+}
+
+.theme-light .dashboard-shell input,
+.theme-light .dashboard-shell .bg-\[\#0d1223\],
+.theme-light .dashboard-shell .bg-\[\#0e1529\],
+.theme-light .dashboard-shell .bg-\[\#10182e\] {
+  background-color: #f8faff !important;
+  color: #172554 !important;
+  border-color: rgb(99 102 241 / 0.2) !important;
+}
+
+.theme-light .dashboard-shell input::placeholder {
+  color: #71809d !important;
+}
+
+.theme-light .dashboard-shell > header .text-slate-400,
+.theme-light .dashboard-shell > header .text-slate-500 {
+  color: #64748b !important;
+}
+
+.theme-light .dashboard-shell > .flex > aside .text-slate-300,
+.theme-light .dashboard-shell > .flex > aside .text-slate-400,
+.theme-light .dashboard-shell > .flex > aside .text-slate-500 {
+  color: #475569 !important;
+}
+
+.theme-light .dashboard-shell > .flex > aside .hover\:bg-white\/\[0\.055\]:hover {
+  background-color: rgb(99 102 241 / 0.08) !important;
+}
+
+.theme-light .dashboard-shell .bg-\[\#0f162a\],
+.theme-light .dashboard-shell .bg-\[\#0d1427\] {
+  background-color: #eef2ff !important;
+}
+
+.theme-light .dashboard-shell .border-white\/\[0\.07\],
+.theme-light .dashboard-shell .border-white\/\[0\.06\] {
+  border-color: rgb(99 102 241 / 0.12) !important;
+}
+
+/* Dashboard surface hierarchy: a restrained indigo environment with distinct content layers. */
+.dashboard-shell > header {
+  background-color: rgb(16 21 42 / 0.95) !important;
+  border-color: rgb(165 180 252 / 0.1) !important;
+}
+
+.dashboard-shell > .flex > aside {
+  background-color: rgb(14 20 39 / 0.92) !important;
+  border-color: rgb(165 180 252 / 0.1) !important;
+}
+
+.dashboard-shell main section {
+  background-color: rgb(21 26 44 / 0.94) !important;
+  border-color: rgb(165 180 252 / 0.14) !important;
+  box-shadow: 0 24px 60px rgb(15 23 42 / 0.26) !important;
+}
+
+.dashboard-shell main > div > .mb-8.grid > div {
+  background-color: rgb(25 30 49 / 0.96) !important;
+  border-color: rgb(165 180 252 / 0.13) !important;
+  box-shadow: 0 14px 32px rgb(15 23 42 / 0.18) !important;
+}
+
+.dashboard-shell main section .grid > a {
+  background-color: rgb(27 32 53 / 0.98) !important;
+  border-color: rgb(165 180 252 / 0.12) !important;
+  box-shadow: 0 12px 28px rgb(15 23 42 / 0.16) !important;
+}
+
+.dashboard-shell main section .grid > a:hover {
+  background-color: rgb(32 37 61 / 0.98) !important;
+  border-color: rgb(167 139 250 / 0.48) !important;
+}
+
+.dashboard-shell main aside > div {
+  background-color: rgb(23 28 48 / 0.96) !important;
+  border-color: rgb(165 180 252 / 0.13) !important;
+  box-shadow: 0 16px 36px rgb(15 23 42 / 0.2) !important;
+}
+
+.dashboard-shell main > div > .mb-8:first-child > div > h1 {
+  font-size: 0;
+}
+
+.dashboard-shell main > div > .mb-8:first-child > div > h1::before {
+  content: "Welcome back 👋";
+  font-size: clamp(1.875rem, 3vw, 2.25rem);
+}
+
+.dashboard-shell main > div > .mb-8:first-child > div > p {
+  font-size: 0;
+}
+
+.dashboard-shell main > div > .mb-8:first-child > div > p::before {
+  content: "Here's what's happening with your workspaces today.";
+  font-size: 1rem;
+}
+
+/* Final light-mode surface layer. Kept last so it wins over the dashboard defaults above. */
+.theme-light .dashboard-shell > header,
+.theme-light .dashboard-shell > .flex > aside {
+  background: rgb(248 250 252 / 0.96) !important;
+  border-color: rgb(99 102 241 / 0.15) !important;
+}
+
+.theme-light .dashboard-shell main section,
+.theme-light .dashboard-shell main aside > div,
+.theme-light .dashboard-shell main > div > .mb-8.grid > div,
+.theme-light .dashboard-shell main section .grid > a {
+  background: #ffffff !important;
+  border-color: rgb(99 102 241 / 0.18) !important;
+  box-shadow: 0 14px 32px rgb(99 102 241 / 0.1) !important;
+}
+
+.theme-light .dashboard-shell main section .grid > a:hover {
+  background: #f8f7ff !important;
+  border-color: rgb(124 58 237 / 0.5) !important;
+}
+
+.theme-light .dashboard-shell > header div:has(> input) {
+  background: #ffffff !important;
+  border-color: rgb(99 102 241 / 0.2) !important;
+}
+
+.theme-light .dashboard-shell > header input {
+  background: transparent !important;
+  color: #172554 !important;
+}
+
+.theme-light .dashboard-shell > header input::placeholder {
+  color: #64748b !important;
+}
+
+.theme-light .dashboard-shell main input {
+  background: #f8faff !important;
+  color: #172554 !important;
+  border-color: rgb(99 102 241 / 0.2) !important;
+}
+
+.theme-light .dashboard-shell > .flex > aside .absolute {
+  background: #ffffff !important;
+  border-color: rgb(99 102 241 / 0.2) !important;
+  box-shadow: 0 16px 36px rgb(30 41 59 / 0.18) !important;
+}
+
+.theme-light .dashboard-shell > .flex > aside .absolute .text-white,
+.theme-light .dashboard-shell > .flex > aside .absolute .text-slate-300,
+.theme-light .dashboard-shell > .flex > aside .absolute .text-slate-400 {
+  color: #172554 !important;
+}
+
+.theme-light .dashboard-shell .text-white,
+.theme-light .dashboard-shell .text-slate-100,
+.theme-light .dashboard-shell .text-zinc-100 {
+  color: #172554 !important;
+}
+
+.theme-light .dashboard-shell .text-slate-400,
+.theme-light .dashboard-shell .text-slate-500,
+.theme-light .dashboard-shell .text-zinc-500 {
+  color: #52617d !important;
+}

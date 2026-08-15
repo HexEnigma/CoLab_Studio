@@ -1,94 +1,25 @@
-import { useState, useEffect } from 'react';
-import { Search, Bell, User, LogOut } from 'lucide-react';
-import { useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuthStore } from '../store/authStore';
-import { Link } from 'react-router-dom';
+import { useMemo, useRef, useState, useEffect } from 'react';
+import { Search, Command, Layers3, UserRound, ArrowUpRight } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import colabLogo from '../assets/colab-logo.png';
 
-export default function Navbar({ user: propUser }) {
+export default function Navbar({ workspaces = [] }) {
   const [query, setQuery] = useState('');
+  const inputRef = useRef(null);
   const navigate = useNavigate();
-  const logout = useAuthStore((state) => state.logout);
-  const storeUser = useAuthStore((state) => state.user);
-  const user = propUser ?? storeUser;
-  const menuRef = useRef(null);
-  const avatarRef = useRef(null);
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const handler = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-        e.preventDefault();
-        // TODO: open command palette
-        console.log('Command palette shortcut triggered');
-      }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, []);
-
-  useEffect(() => {
-    const onDocClick = (e) => {
-      if (!open) return;
-      if (menuRef.current && menuRef.current.contains(e.target)) return;
-      if (avatarRef.current && avatarRef.current.contains(e.target)) return;
-      setOpen(false);
-    };
-    document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
-  }, [open]);
-
-  const handleLogout = () => {
-    try {
-      logout();
-    } catch (e) {}
-    setOpen(false);
-    navigate('/login');
-  };
-
-  return (
-    <header className="flex items-center justify-between px-6 py-4 border-b border-white/6 bg-[#111111]">
-      <div className="flex items-center gap-4">
-        <Link to="/dashboard" className="flex items-center gap-3">
-          <img src={colabLogo} alt="CoLab Studio" className="w-10 h-10 object-contain" />
-          <div className="text-white font-semibold">CoLab Studio</div>
-        </Link>
-      </div>
-
-      <div className="flex-1 px-6">
-        <div className="max-w-2xl mx-auto">
-          <div className="flex items-center gap-3 bg-[#0b0b0f] border border-white/6 rounded-md px-3 py-2">
-            <Search size={16} className="text-zinc-400" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search workspace, document, member..." className="bg-transparent outline-none text-sm text-white w-full" />
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-4">
-        <button title="Notifications" className="p-2 rounded-md hover:bg-white/5"><Bell /></button>
-        <div className="relative flex items-center gap-2">
-          <button ref={avatarRef} onClick={() => setOpen(!open)} aria-expanded={open} className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-sm text-white focus:outline-none">
-            { (user?.username || user?.name || user?.email)?.[0]?.toUpperCase() || 'U' }
-          </button>
-          <div className="text-sm text-zinc-300 hidden md:block">{user?.email}</div>
-
-          {open && (
-            <div ref={menuRef} className="absolute right-0 mt-10 w-56 bg-[#0b0b0f] border border-white/6 rounded-md shadow-lg p-3 z-50">
-              <div className="mb-2">
-                <div className="text-sm text-zinc-300 font-semibold">{user?.username || user?.name || 'User'}</div>
-                {user?.email && <div className="text-xs text-zinc-500 truncate">{user.email}</div>}
-              </div>
-              <div className="border-t border-white/6 mt-2 pt-2">
-                <button onClick={handleLogout} className="w-full flex items-center gap-2 text-sm text-white hover:bg-white/5 px-2 py-2 rounded-md">
-                  <LogOut className="w-4 h-4" />
-                  Logout
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </header>
-  );
+  const term = query.trim().toLowerCase();
+  const results = useMemo(() => {
+    if (!term) return { workspaces: [], members: [] };
+    const matchedWorkspaces = workspaces.filter((workspace) => workspace.name?.toLowerCase().includes(term)).slice(0, 5);
+    const memberMap = new Map();
+    workspaces.forEach((workspace) => (workspace.members || []).forEach((member) => {
+      const label = member.name || member.email || '';
+      if ((label.toLowerCase().includes(term) || member.email?.toLowerCase().includes(term)) && !memberMap.has(member.id)) memberMap.set(member.id, { ...member, workspace });
+    }));
+    return { workspaces: matchedWorkspaces, members: [...memberMap.values()].slice(0, 5) };
+  }, [term, workspaces]);
+  const selectWorkspace = (slug) => { setQuery(''); navigate(`/workspace/${slug}`); };
+  useEffect(() => { const handler = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); inputRef.current?.focus(); } }; window.addEventListener('keydown', handler); return () => window.removeEventListener('keydown', handler); }, []);
+  const hasResults = results.workspaces.length || results.members.length;
+  return <header className="sticky top-0 z-40 border-b border-indigo-300/[0.09] bg-[#091126]/90 backdrop-blur-xl"><div className="flex h-[86px] items-center gap-5 px-7 lg:px-8"><Link to="/dashboard" className="flex shrink-0 items-center gap-3"><img src={colabLogo} alt="CoLab Studio" className="h-8 w-8 object-contain" /><span className="hidden text-xl font-semibold tracking-tight text-white sm:block">CoLab Studio</span></Link><div className="relative hidden min-w-0 flex-1 px-5 md:block"><div className="mx-auto flex max-w-[796px] items-center gap-3 rounded-xl border border-indigo-200/[0.11] bg-[#10182e]/75 px-4 py-3 text-slate-400 shadow-inner shadow-black/10 transition focus-within:border-violet-400/45 focus-within:ring-4 focus-within:ring-violet-500/10"><Search size={20} className="shrink-0" /><input ref={inputRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search workspaces, documents, members..." className="min-w-0 flex-1 bg-transparent text-[15px] text-white outline-none placeholder:text-slate-400" /><span className="hidden items-center gap-1 rounded-md border border-white/[0.08] bg-black/10 px-2 py-1 text-xs text-slate-500 lg:flex"><Command className="h-3 w-3" />K</span></div>{term && <div className="absolute left-5 right-5 top-[calc(100%+8px)] mx-auto max-w-[796px] overflow-hidden rounded-xl border border-indigo-200/[0.14] bg-[#121b32] p-2 shadow-2xl shadow-slate-950/60">{hasResults ? <><div className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Search results</div>{results.workspaces.length > 0 && <div className="py-1"><div className="px-3 py-1 text-xs font-medium text-violet-300">Workspaces</div>{results.workspaces.map((workspace) => <button key={workspace.id} onMouseDown={(e) => e.preventDefault()} onClick={() => selectWorkspace(workspace.slug)} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-violet-500/12"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/15 text-violet-300"><Layers3 className="h-4 w-4" /></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-slate-100">{workspace.name}</span><span className="block truncate text-xs text-slate-500">Workspace</span></span><ArrowUpRight className="h-4 w-4 text-slate-500" /></button>)}</div>}{results.members.length > 0 && <div className="border-t border-white/[0.06] py-1"><div className="px-3 py-1 text-xs font-medium text-violet-300">Members</div>{results.members.map((member) => <button key={member.id} onMouseDown={(e) => e.preventDefault()} onClick={() => selectWorkspace(member.workspace.slug)} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-violet-500/12"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-500/20 text-indigo-200"><UserRound className="h-4 w-4" /></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-slate-100">{member.name || member.email}</span><span className="block truncate text-xs text-slate-500">{member.email} · {member.workspace.name}</span></span><ArrowUpRight className="h-4 w-4 text-slate-500" /></button>)}</div>}</> : <div className="px-3 py-5 text-center text-sm text-slate-500">No workspace or member found for “{query}”.</div>}</div>}</div></div></header>;
 }

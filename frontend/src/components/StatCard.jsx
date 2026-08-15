@@ -1,13 +1,5 @@
-export default function StatCard({ title, value, icon }) {
-  return (
-    <div className="p-4 bg-[#0f1116] border border-white/6 rounded-lg flex items-center gap-4">
-      <div className="w-12 h-12 rounded-md bg-gradient-to-br from-purple-600 to-indigo-500 flex items-center justify-center text-white text-lg">
-        {icon}
-      </div>
-      <div>
-        <div className="text-sm text-zinc-400">{title}</div>
-        <div className="text-xl font-semibold">{value}</div>
-      </div>
-    </div>
-  );
+import { TrendingUp } from 'lucide-react';
+
+export default function StatCard({ title, value, icon, description, trend }) {
+  return <div className="relative overflow-hidden rounded-2xl border border-violet-400/30 bg-[#111c34]/90 p-5 shadow-xl shadow-indigo-950/20 before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-violet-500"><div className="flex items-start gap-4"><div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-indigo-800 text-white shadow-lg shadow-violet-950/35">{icon}</div><div><div className="text-sm text-slate-400">{title}</div><div className="mt-1 text-3xl font-semibold tracking-tight text-white">{value}</div></div></div><div className="mt-5 text-sm text-slate-400">{description}</div>{trend && <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-slate-800/80 px-2.5 py-1 text-xs text-slate-300"><TrendingUp className="h-3.5 w-3.5 text-emerald-400" /><span className="font-medium text-emerald-400">{trend}</span><span>from last month</span></div>}</div>;
 }

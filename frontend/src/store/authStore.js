@@ -21,14 +21,14 @@ export const useAuthStore = create(
           }).join(''));
           parsedUser = JSON.parse(json);
         } catch (e) {
-          parsedUser = null;
+          parsedUser = data.user ?? null;
         }
 
         set({
           accessToken: access,
           refreshToken: data.refresh,
           isAuthenticated: true,
-          user: parsedUser,
+          user: data.user ?? parsedUser,
         });
       },
 

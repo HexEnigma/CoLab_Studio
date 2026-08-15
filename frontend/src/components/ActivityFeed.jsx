@@ -1,22 +1,5 @@
+import { Activity, Clock3 } from 'lucide-react';
+
 export default function ActivityFeed({ items }) {
-  return (
-    <div className="p-4 bg-[#0f1116] border border-white/6 rounded-lg">
-      <h3 className="text-lg font-semibold mb-3">Recent Activity</h3>
-      <div className="flex flex-col gap-3 text-sm text-zinc-400">
-        {items.length === 0 ? (
-          <div className="text-zinc-500">No recent activity</div>
-        ) : (
-          items.map((it, idx) => (
-            <div key={idx} className="flex items-start gap-3">
-              <div className="w-2 h-2 mt-2 rounded-full bg-zinc-500" />
-              <div>
-                <div className="text-white">{it.title}</div>
-                <div className="text-xs text-zinc-500">{it.time}</div>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-    </div>
-  );
+  return <div className="rounded-2xl border border-white/[0.07] bg-[#101014] p-5 shadow-xl shadow-black/10 xl:sticky xl:top-24"><div className="mb-5 flex items-center justify-between"><div><h3 className="text-sm font-semibold text-zinc-100">Recent activity</h3><p className="mt-1 text-xs text-zinc-500">Workspace updates at a glance</p></div><div className="flex h-9 w-9 items-center justify-center rounded-lg border border-violet-500/20 bg-violet-500/10 text-violet-300"><Activity className="h-4 w-4" /></div></div><div className="flex flex-col gap-3 text-sm text-zinc-400">{items.length === 0 ? <div className="rounded-xl border border-dashed border-white/[0.09] bg-white/[0.015] px-4 py-8 text-center"><Clock3 className="mx-auto mb-3 h-5 w-5 text-zinc-600" /><div className="text-sm font-medium text-zinc-400">No recent activity</div><p className="mt-1 text-xs leading-5 text-zinc-600">Activity from your workspaces will appear here.</p></div> : items.map((it, idx) => <div key={idx} className="flex items-start gap-3 rounded-xl px-2 py-2 transition hover:bg-white/[0.03]"><div className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-violet-400 ring-4 ring-violet-500/10" /><div><div className="text-sm text-zinc-200">{it.title}</div><div className="mt-0.5 text-xs text-zinc-500">{it.time}</div></div></div>)}</div></div>;
 }

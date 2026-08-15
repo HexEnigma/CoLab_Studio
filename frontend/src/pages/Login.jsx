@@ -51,7 +51,7 @@ export default function Login() {
   password: formData.password,
 });
 
-      login(response.data);
+      login({ ...response.data, user: { email: formData.email } });
 
       navigate("/dashboard");
     } catch (err) {
@@ -176,7 +176,7 @@ export default function Login() {
                   <input type="checkbox" className="accent-purple-600" />
                   Remember me
                 </label>
-                <Link to="/forgot-password" className="text-purple-400 hover:text-purple-300">Forgot Password?</Link>
+                <span className="text-purple-300" title="Password reset is not configured yet">Password reset coming soon</span>
               </div>
 
               <motion.button whileTap={{ scale: 0.98 }} whileHover={{ scale: 1.02 }} disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 py-3 font-semibold text-white shadow-lg transition">
@@ -200,10 +200,11 @@ export default function Login() {
               <hr className="flex-1 border-white/6" />
             </div>
 
-            <div className="flex gap-3">
-              <button className="flex-1 py-2.5 rounded-lg border border-white/6 bg-[#0c0d12] hover:bg-[#0e0f15] transition">Google</button>
-              <button className="flex-1 py-2.5 rounded-lg border border-white/6 bg-[#0c0d12] hover:bg-[#0e0f15] transition">GitHub</button>
+            <div className="grid grid-cols-2 gap-3">
+              <button type="button" disabled title="Google sign-in needs OAuth configuration" className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] py-3 text-sm font-medium text-slate-400 opacity-70 cursor-not-allowed"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-xs font-bold text-slate-900">G</span>Google</button>
+              <button type="button" disabled title="Facebook sign-in needs OAuth configuration" className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] py-3 text-sm font-medium text-slate-400 opacity-70 cursor-not-allowed"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1877f2] text-xs font-bold text-white">f</span>Facebook</button>
             </div>
+            <p className="mt-3 text-center text-xs text-gray-500">Google and Facebook sign-in will be available after OAuth setup.</p>
 
             <p className="mt-6 text-center text-gray-400">Don't have an account? <Link to="/register" className="font-semibold text-purple-400 hover:text-purple-300">Sign up</Link></p>
           </div>

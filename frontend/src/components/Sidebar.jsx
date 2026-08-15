@@ -1,27 +1,12 @@
-import { Link, useLocation } from 'react-router-dom';
-import { Grid, Users, Activity, Bell, Settings } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Grid, Users, Activity, Bell, Settings, Layers3, ChevronRight, LogOut } from 'lucide-react';
+import { useAuthStore } from '../store/authStore';
+import defaultProfile from '../assets/default-profile.png';
 
 export default function Sidebar() {
-  const loc = useLocation();
-  const nav = [
-    { to: '/dashboard', label: 'Dashboard', icon: <Grid size={16} /> },
-    { to: '/workspaces', label: 'Workspaces', icon: <Users size={16} /> },
-    { to: '/activity', label: 'Activity', icon: <Activity size={16} /> },
-    { to: '/notifications', label: 'Notifications', icon: <Bell size={16} /> },
-    { to: '/settings', label: 'Settings', icon: <Settings size={16} /> },
-  ];
-
-  return (
-    <aside className="w-60 bg-[#0b0b0f] border-r border-white/6 p-4 hidden lg:block">
-      <div className="mb-6 text-sm text-zinc-400">Navigation</div>
-      <nav className="flex flex-col gap-2">
-        {nav.map((n) => (
-          <Link key={n.to} to={n.to} className={`flex items-center gap-3 p-3 rounded-md hover:bg-white/5 ${loc.pathname === n.to ? 'bg-white/5' : ''}`}>
-            <div className="text-zinc-200">{n.icon}</div>
-            <div className="text-sm text-white">{n.label}</div>
-          </Link>
-        ))}
-      </nav>
-    </aside>
-  );
+  const loc = useLocation(); const navigate = useNavigate(); const user = useAuthStore((state) => state.user); const logout = useAuthStore((state) => state.logout); const [open, setOpen] = useState(false);
+  const nav = [{ to: '/dashboard', label: 'Dashboard', icon: <Grid size={18} /> }, { to: '/workspaces', label: 'Workspaces', icon: <Users size={18} /> }, { to: '/activity', label: 'Activity', icon: <Activity size={18} /> }, { to: '/notifications', label: 'Notifications', icon: <Bell size={18} /> }, { to: '/settings', label: 'Settings', icon: <Settings size={18} /> }];
+  const handleLogout = () => { try { logout(); } catch (e) {} setOpen(false); navigate('/login'); };
+  return <aside className="hidden w-[298px] shrink-0 border-r border-indigo-300/[0.10] bg-[#0b1228]/80 p-5 lg:flex lg:flex-col"><div className="text-[11px] font-semibold uppercase tracking-[0.15em] text-violet-300/75">Workspace</div><nav className="mt-3 flex flex-col gap-1.5">{nav.map((item) => { const active = loc.pathname === item.to; return <Link key={item.to} to={item.to} className={`flex items-center gap-4 rounded-xl px-3.5 py-3 text-[15px] font-medium transition ${active ? 'bg-gradient-to-r from-violet-600/80 to-indigo-600/65 text-white shadow-lg shadow-violet-950/35' : 'text-slate-300 hover:bg-white/[0.055] hover:text-white'}`}><span className={active ? 'text-white' : 'text-slate-400'}>{item.icon}</span>{item.label}</Link>; })}</nav><div className="mt-auto space-y-4"><div className="rounded-xl border border-violet-400/20 bg-gradient-to-br from-violet-600/15 to-indigo-950/20 p-3.5"><div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-600/30 text-violet-200"><Layers3 size={22} /></div><div><div className="text-sm font-semibold text-white">CoLab Studio</div><div className="mt-0.5 text-xs text-slate-400">Collaborate. Build. Ship.</div></div></div></div><div className="relative border-t border-indigo-200/[0.08] pt-4"><button onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-3 rounded-xl px-2 py-1 text-left transition hover:bg-white/[0.045]"><img src={defaultProfile} alt="Profile" className="h-10 w-10 shrink-0 rounded-full border-2 border-violet-400/70 bg-[#aeb8d9] object-cover shadow-md shadow-violet-950/40" /><div className="min-w-0 flex-1"><div className="truncate text-sm font-medium text-slate-100">{user?.email || user?.username || 'Account'}</div><div className="mt-0.5 text-xs text-slate-500">Free Plan</div></div><ChevronRight className={`h-4 w-4 text-slate-500 transition ${open ? 'rotate-90' : ''}`} /></button>{open && <div className="absolute bottom-full left-0 z-50 mb-3 w-full rounded-xl border border-indigo-200/[0.13] bg-[#141d35] p-2 shadow-2xl shadow-slate-950/50"><div className="px-2 py-2"><div className="truncate text-sm font-semibold text-white">{user?.username || user?.name || 'Account'}</div>{user?.email && <div className="truncate pt-0.5 text-xs text-slate-400">{user.email}</div>}</div><div className="border-t border-white/[0.07] pt-2"><button onClick={handleLogout} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-300 transition hover:bg-red-500/10 hover:text-red-200"><LogOut className="h-4 w-4" />Logout</button></div></div>}</div></div></aside>;
 }
