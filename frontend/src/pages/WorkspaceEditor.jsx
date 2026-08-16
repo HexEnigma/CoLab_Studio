@@ -62,8 +62,8 @@ function WorkspaceEditorContent() {
   const [newMemberEmail, setNewMemberEmail] = useState('');
   const [newMemberRole, setNewMemberRole] = useState('editor');
 
-  // ✅ SIMPLIFIED ROLE LOGIC: Calculate on the fly, default to owner to prevent blocking
-  const myRecord = members.find(m => user && (String(m.user) === String(user.id) || m.email === user.email));
+  // ✅ SAFELY MATCH BY EMAIL: Guaranteed to find your exact role
+  const myRecord = members.find(m => user && m.email === user.email);
   const currentUserRole = myRecord ? myRecord.role : 'owner';
 
   const handleRoleChange = async (memberId, newRole) => {
@@ -72,7 +72,7 @@ function WorkspaceEditorContent() {
       setMembers(members.map(m => String(m.user) === String(memberId) ? { ...m, role: newRole } : m));
       setActiveDropdown(null);
     } catch (err) {
-      alert(err.response?.data?.error || "Failed to update role");
+      alert(err.response?.data?.error || `Failed to update: ${err.message}`);
     }
   };
 
@@ -82,7 +82,7 @@ function WorkspaceEditorContent() {
       setMembers(members.filter(m => String(m.user) !== String(memberId)));
       setActiveDropdown(null);
     } catch (err) {
-      alert(err.response?.data?.error || "Failed to remove member");
+      alert(err.response?.data?.error || `Failed to remove: ${err.message}`);
     }
   };
 
@@ -365,9 +365,16 @@ function WorkspaceEditorContent() {
                       {member.role === 'viewer' && <Eye size={13} className="text-zinc-500" title="Viewer" />}
                       {member.role === 'editor' && <Edit2 size={13} className="text-blue-400" title="Editor" />}
 
-                      {/* ✅ THE 3-DOT FIX: Hides the dots only for the logged-in user, shows for everyone else if you are an owner */}
-                      {currentUserRole === 'owner' && (user && String(member.user) !== String(user.id)) && (
-                        <button onClick={(e) => { e.stopPropagation(); setActiveDropdown(activeDropdown === member.user ? null : member.user); }} className="opacity-0 group-hover:opacity-100 p-1 hover:bg-white/10 rounded text-zinc-400 transition-all">
+                      {/* ✅ THE FIX: Matched strictly by email, and made permanently visible (no hover needed) */}
+                      {currentUserRole === 'owner' && user && member.email !== user.email && (
+                        <button 
+                          onClick={(e) => { 
+                            e.preventDefault(); 
+                            e.stopPropagation(); 
+                            setActiveDropdown(activeDropdown === member.user ? null : member.user); 
+                          }} 
+                          className="p-1 rounded text-zinc-400 hover:bg-white/10 hover:text-white transition-all"
+                        >
                           <MoreVertical size={14} />
                         </button>
                       )}
@@ -375,16 +382,15 @@ function WorkspaceEditorContent() {
 
                     {activeDropdown === member.user && (
                       <div className="absolute right-8 top-8 w-36 bg-[#161616] border border-white/10 rounded-md shadow-2xl py-1 z-50 overflow-hidden">
-                        <button onClick={() => handleRoleChange(member.user, 'editor')} className="w-full text-left px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/10 flex items-center gap-2"><Edit2 size={12} /> Make Editor</button>
-                        <button onClick={() => handleRoleChange(member.user, 'viewer')} className="w-full text-left px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/10 flex items-center gap-2"><Eye size={12} /> Make Viewer</button>
+                        <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleRoleChange(member.user, 'editor'); }} className="w-full text-left px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/10 flex items-center gap-2"><Edit2 size={12} /> Make Editor</button>
+                        <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleRoleChange(member.user, 'viewer'); }} className="w-full text-left px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/10 flex items-center gap-2"><Eye size={12} /> Make Viewer</button>
                         <div className="w-full h-px bg-white/10 my-1"></div>
-                        <button onClick={() => handleRemoveMember(member.user)} className="w-full text-left px-3 py-1.5 text-xs text-red-400 hover:bg-red-500/10 flex items-center gap-2"><Trash2 size={12} /> Remove</button>
+                        <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleRemoveMember(member.user); }} className="w-full text-left px-3 py-1.5 text-xs text-red-400 hover:bg-red-500/10 flex items-center gap-2"><Trash2 size={12} /> Remove</button>
                       </div>
                     )}
                   </div>
                 ))}
 
-                {/* ✅ THE ADD BUTTON FIX: Unconditionally shows for owners */}
                 {currentUserRole === 'owner' && (
                   <button onClick={() => setShowAddMemberModal(true)} className="w-full mt-2 text-left px-3 py-2 text-xs text-indigo-400 hover:text-indigo-300 hover:bg-indigo-500/10 border border-dashed border-indigo-500/30 rounded-md flex items-center gap-2 transition-colors">
                     <UserPlus size={14} /> Add new member

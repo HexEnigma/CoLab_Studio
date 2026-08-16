@@ -19,6 +19,8 @@ export default function Dashboard() {
     setNewWorkspaceName,
     isCreating,
     createWorkspace,
+    deleteWorkspace,   // ✅ Added
+    renameWorkspace,   // ✅ Added
   } = useWorkspaces();
 
   // 2. Grab the logged-in user's info
@@ -39,7 +41,6 @@ export default function Dashboard() {
         setMembersCount(res.data.members_count ?? 0);
         setActiveCount(res.data.active_count ?? 0);
       } catch (err) {
-        // show N/A on error
         if (!mounted) return;
         setMembersCount(null);
         setActiveCount(null);
@@ -59,7 +60,6 @@ export default function Dashboard() {
         const wsUrl = `ws://localhost:8000/ws/presence/${qs}`;
         console.log('[presence] Opening WebSocket', wsUrl);
 
-        // Reuse a global singleton WebSocket to avoid duplicates across StrictMode/remounts
         const globalKey = '__colab_presence_ws';
         let ws = window[globalKey];
         if (!ws || ws.readyState === WebSocket.CLOSED) {
@@ -72,7 +72,6 @@ export default function Dashboard() {
 
         ws.onopen = () => {
           console.log('[presence] WebSocket OPEN');
-          // After opening, request a fresh presence snapshot from the API
           api.get('presence/').then((res) => {
             setMembersCount(res.data.members_count ?? null);
             setActiveCount(res.data.active_count ?? null);
@@ -80,7 +79,6 @@ export default function Dashboard() {
             console.warn('[presence] initial presence API failed', err?.message || err);
           });
 
-          // Optionally announce presence via an explicit message; server already registers on connect
           try {
             ws.send(JSON.stringify({ type: 'presence.join', payload: { source: 'dashboard' } }));
           } catch (e) {
@@ -91,7 +89,6 @@ export default function Dashboard() {
         ws.onmessage = (ev) => {
           try {
             const data = JSON.parse(ev.data);
-            // Debug log all presence messages
             if (data?.type) console.log('[presence] message', data.type, data.payload ?? '');
             if (data.type === 'presence.update' && data.payload) {
               setActiveCount(data.payload.active_count ?? null);
@@ -107,7 +104,6 @@ export default function Dashboard() {
 
         ws.onclose = (ev) => {
           console.log('[presence] WebSocket CLOSED', ev?.code, ev?.reason);
-          // keep activeCount until server broadcasts new value
         };
       }
     } catch (e) {
@@ -183,7 +179,14 @@ export default function Dashboard() {
                     <div className="col-span-full rounded-2xl border border-dashed border-white/[0.12] bg-white/[0.015] px-6 py-20 text-center"><div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-violet-500/20 bg-violet-500/10"><Layout className="h-5 w-5 text-violet-300" /></div><h3 className="text-base font-semibold text-zinc-200">Your studio is ready</h3><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-500">Create your first workspace to begin designing and documenting your system.</p>
                     </div>
                   ) : (
-                    workspaces.map((ws) => <WorkspaceCard key={ws.id} workspace={ws} />)
+                    workspaces.map((ws) => (
+                      <WorkspaceCard
+                        key={ws.id}
+                        workspace={ws}
+                        onDelete={deleteWorkspace}
+                        onRename={renameWorkspace}
+                      />
+                    ))
                   )}
                 </div>
               )}
@@ -198,4 +201,3 @@ export default function Dashboard() {
     </div>
   );
 }
- 

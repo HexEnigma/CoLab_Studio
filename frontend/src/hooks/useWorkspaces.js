@@ -3,7 +3,6 @@ import api from "../services/api";
 
 export function useWorkspaces() {
   const [workspaces, setWorkspaces] = useState([]);
-  // Default to true so it loads immediately without a flash
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -11,7 +10,6 @@ export function useWorkspaces() {
   const [newWorkspaceName, setNewWorkspaceName] = useState("");
 
   useEffect(() => {
-    // Flag to prevent state updates if the component unmounts before the API replies
     let isMounted = true;
 
     const fetchWorkspaces = async () => {
@@ -19,7 +17,7 @@ export function useWorkspaces() {
         const response = await api.get("workspaces/");
         if (isMounted) {
           setWorkspaces(response.data);
-          setError(""); // Clear any previous errors
+          setError(""); 
         }
       } catch (err) {
         console.error("Workspace fetch error:", err);
@@ -35,11 +33,10 @@ export function useWorkspaces() {
 
     fetchWorkspaces();
 
-    // Cleanup function when the component unmounts
     return () => {
       isMounted = false;
     };
-  }, []); // Empty dependency array means this runs exactly once on mount
+  }, []);
 
   const createWorkspace = async (e) => {
     e.preventDefault();
@@ -51,7 +48,6 @@ export function useWorkspaces() {
       const response = await api.post("workspaces/", {
         name: newWorkspaceName,
       });
-      // Instantly inject the new workspace at the top of the UI list
       setWorkspaces([response.data, ...workspaces]);
       setNewWorkspaceName("");
     } catch (err) {
@@ -59,6 +55,30 @@ export function useWorkspaces() {
       setError("Failed to create workspace.");
     } finally {
       setIsCreating(false);
+    }
+  };
+
+  // ✅ NEW: Delete Workspace Logic
+  const deleteWorkspace = async (slug) => {
+    try {
+      await api.delete(`workspaces/${slug}/`);
+      setWorkspaces((prev) => prev.filter((ws) => ws.slug !== slug));
+    } catch (err) {
+      console.error("Failed to delete workspace:", err);
+      throw err;
+    }
+  };
+
+  // ✅ NEW: Rename Workspace Logic
+  const renameWorkspace = async (slug, newName) => {
+    try {
+      const response = await api.patch(`workspaces/${slug}/`, { name: newName });
+      setWorkspaces((prev) => 
+        prev.map((ws) => (ws.slug === slug ? { ...ws, name: response.data.name } : ws))
+      );
+    } catch (err) {
+      console.error("Failed to rename workspace:", err);
+      throw err;
     }
   };
 
@@ -70,5 +90,7 @@ export function useWorkspaces() {
     setNewWorkspaceName,
     isCreating,
     createWorkspace,
+    deleteWorkspace,
+    renameWorkspace,
   };
 }

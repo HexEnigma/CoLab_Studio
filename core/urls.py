@@ -9,7 +9,7 @@ from workspaces.views import (
     WorkspaceListCreateView,
     WorkspaceDetailView,
     PresenceStatsView,
-    WorkspaceMemberManagerView,  # ✅ Added
+    WorkspaceMemberManagerView,  # ✅ Already imported
 )
 
 urlpatterns = [
@@ -24,7 +24,6 @@ urlpatterns = [
     path('api/v1/workspaces/', WorkspaceListCreateView.as_view(), name='workspace-list-create'),
     path('api/v1/workspaces/<slug:slug>/', WorkspaceDetailView.as_view(), name='workspace-detail'),
     
-    # ✅ New Member Management Endpoints
     path('api/v1/workspaces/<slug:slug>/members/', WorkspaceMemberManagerView.as_view(), name='workspace-members-add'),
     path('api/v1/workspaces/<slug:slug>/members/<int:user_id>/', WorkspaceMemberManagerView.as_view(), name='workspace-members-manage'),
     
