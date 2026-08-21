@@ -1,14 +1,16 @@
+import colabLogo from "../assets/colab-logo.png";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import api from "../services/api";
-import { AlertCircle, Loader2, Eye, EyeOff } from "lucide-react";
-import colabLogo from "../assets/colab-logo.png";
+import { useAuthStore } from "../store/authStore";
+import { Eye, EyeOff, Mail, Lock, ArrowRight, Loader2, User as UserIcon } from "lucide-react";
 
 export default function Register() {
   const navigate = useNavigate();
+  
+  // Bring in the login action to restore auto-login functionality[cite: 11]
+  const login = useAuthStore((state) => state.login);
 
-  // State to hold user input
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -18,14 +20,12 @@ export default function Register() {
     confirmPassword: "",
   });
 
-  // State to handle UI feedback
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [agreed, setAgreed] = useState(false);
 
-  // Handle keystrokes
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -33,26 +33,25 @@ export default function Register() {
     });
   };
 
-  // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setIsLoading(true);
 
     if (formData.password !== formData.confirmPassword) {
-      setError("Passwords do not match.");
+      setError("Passcodes do not match.");
       setIsLoading(false);
       return;
     }
 
     if (!agreed) {
-      setError("You must agree to the Terms & Conditions.");
+      setError("Clearance agreement is required.");
       setIsLoading(false);
       return;
     }
 
     try {
-      // Send the POST request to our Django backend
+      // 1. Generate the account in the backend[cite: 11]
       await api.post("auth/register/", {
         first_name: formData.firstName,
         last_name: formData.lastName,
@@ -61,17 +60,23 @@ export default function Register() {
         password: formData.password,
       });
 
-      // If successful, redirect to the login page
-      navigate("/login");
+      // 2. Immediately authenticate with the new credentials to trigger auto-login[cite: 11]
+      const response = await api.post("auth/token/", {
+        email: formData.email,
+        password: formData.password,
+      });
+
+      // 3. Save to store and route to dashboard[cite: 11]
+      login({ ...response.data, user: { email: formData.email, username: formData.username } });
+      navigate("/dashboard");
+      
     } catch (err) {
-      // Capture and display validation errors from Django
       if (err.response && err.response.data) {
-        // Extract the first error message from the Django DRF response object
         const firstErrorKey = Object.keys(err.response.data)[0];
         const errorMessage = err.response.data[firstErrorKey][0];
         setError(`${firstErrorKey}: ${errorMessage}`);
       } else {
-        setError("Network error. Please ensure the backend is running.");
+        setError("Network error. Terminal disconnected.");
       }
     } finally {
       setIsLoading(false);
@@ -85,135 +90,141 @@ export default function Register() {
     if (/[A-Z]/.test(pw)) score += 1;
     if (/[0-9]/.test(pw)) score += 1;
     if (/[^A-Za-z0-9]/.test(pw)) score += 1;
-    const labels = ["Very Weak", "Weak", "Okay", "Strong", "Very Strong"];
+    const labels = ["Critically Weak", "Weak", "Acceptable", "Secure", "Maximum Security"];
     return { score, label: labels[score] || "" };
   }
 
   return (
-    <div className="min-h-screen bg-[#06060a] flex">
+    <div className="relative min-h-screen bg-[#020e11] text-zinc-200 font-sans selection:bg-[#2dd4bf]/30 flex overflow-hidden">
+      
+      {/* Cinematic Teal SVG Background */}
+      <div className="absolute bottom-[-15%] left-[-10%] w-[60vw] h-[60vw] rounded-full bg-[#0a464c] blur-[140px] opacity-70 pointer-events-none" />
+      <div className="absolute bottom-[-5%] right-[-10%] w-[50vw] h-[50vw] rounded-full bg-[#083a40] blur-[120px] opacity-60 pointer-events-none" />
+      <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
+        <svg className="absolute w-full h-full opacity-70" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
+          <circle cx="50" cy="150" r="120" fill="none" stroke="rgba(45, 212, 191, 0.15)" strokeWidth="0.1" strokeDasharray="0.3 1" />
+          <path d="M 60,5 Q 80,15 85,25" fill="none" stroke="url(#cometGradientReg)" strokeWidth="0.3" className="drop-shadow-[0_0_8px_rgba(45,212,191,0.8)]" />
+          <circle cx="85" cy="25" r="0.4" fill="#ffffff" className="drop-shadow-[0_0_12px_rgba(255,255,255,1)]" />
+          <defs>
+            <linearGradient id="cometGradientReg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="rgba(45,212,191,0)" />
+              <stop offset="80%" stopColor="rgba(45,212,191,0.6)" />
+              <stop offset="100%" stopColor="rgba(255,255,255,1)" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
 
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }} className="hidden md:flex w-1/2 relative items-center justify-center bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900 p-12 overflow-hidden">
-        <div className="absolute inset-0 opacity-60 bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-indigo-800 via-purple-900 to-transparent" />
-        <div className="relative z-10 max-w-lg text-white">
+      <div className="hidden md:flex w-1/2 relative items-center justify-center p-12 z-10 border-r border-white/5 bg-black/20 backdrop-blur-sm">
+        <div className="relative z-10 max-w-lg">
           <div className="flex items-center gap-4 mb-8">
-            <img src={colabLogo} alt="CoLab Studio" className="w-20 h-20 md:w-24 md:h-24 object-contain" />
-            <div>
-              <div className="text-sm text-purple-200 font-semibold">CoLab Studio</div>
-            </div>
+            <img src={colabLogo} alt="CoLab Studio" className="w-16 h-16 object-contain grayscale opacity-80" />
+            <div className="text-xl font-serif tracking-wide text-white">CoLab / Studio</div>
           </div>
-
-          <h2 className="text-4xl font-extrabold leading-tight mb-4">Create Together.
-            <span className="block text-indigo-200">Grow Together.</span>
+          <h2 className="text-5xl font-serif leading-tight mb-6 text-white drop-shadow-lg">
+            Construct <span className="italic text-zinc-500">without</span> boundaries.
           </h2>
-
-          <p className="text-gray-200/90 mb-8">Bring your team, ideas and projects into one collaborative workspace.</p>
-
-          <div className="mt-8 p-4 rounded-xl bg-white/5 border border-white/5 shadow-lg">
-            <p className="text-sm text-gray-200">Your team workspace — Ready to collaborate</p>
-          </div>
+          <p className="text-zinc-400 mb-8 text-lg font-light leading-relaxed">
+            Generate your credentials to deploy into the collaborative spatial environment.
+          </p>
         </div>
-        <div className="absolute right-12 top-20 w-52 h-32 rounded-2xl bg-gradient-to-r from-white/6 to-white/3 blur-sm shadow-2xl transform rotate-6 animate-[float_6s_ease-in-out_infinite]" />
-        <div className="absolute left-16 bottom-24 w-40 h-24 rounded-2xl bg-white/4 blur-sm shadow-xl transform -rotate-3 animate-[float_8s_ease-in-out_infinite]" />
-      </motion.div>
+      </div>
 
-      <div className="flex-1 flex items-center justify-center p-8">
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="w-full max-w-xl">
-          <div className="rounded-3xl border border-white/6 bg-gradient-to-br from-[#0f1220]/60 to-[#0b0b12]/60 backdrop-blur-md p-8 shadow-2xl">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <img src={colabLogo} alt="CoLab Studio" className="w-12 h-12 md:w-14 md:h-14 object-contain" />
-                <div>
-                  <div className="text-lg font-semibold text-white">CoLab Studio</div>
-                </div>
-              </div>
-              <div className="text-sm">
-                <Link to="/" className="text-white/80 hover:text-white">← Back to CoLab Studio</Link>
-              </div>
-            </div>
-
-            <h1 className="text-3xl font-bold text-white">Create your account</h1>
-            <p className="text-gray-400 mt-2 mb-6">Start collaborating with your team today.</p>
+      <div className="flex-1 flex items-center justify-center p-8 z-10 overflow-y-auto">
+        <div className="w-full max-w-lg animate-in fade-in zoom-in-95 duration-700 my-auto">
+          <div className="rounded-3xl border border-white/10 bg-white/[0.02] backdrop-blur-2xl p-10 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)]">
+            
+            <h1 className="text-3xl font-serif text-white mb-2">New Registration</h1>
+            <p className="text-sm text-zinc-400 mb-8">Initialize a new architect profile for the system.</p>
 
             {error && (
-              <div className="bg-red-500/10 border border-red-500/50 rounded-lg p-3 flex items-start gap-3">
-                <AlertCircle className="text-red-500 w-5 h-5 shrink-0 mt-0.5" />
-                <p className="text-sm text-red-200">{error}</p>
+              <div className="mb-6 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-400 backdrop-blur-md">
+                {error}
               </div>
             )}
 
             <form className="space-y-5" onSubmit={handleSubmit}>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-zinc-300">First Name</label>
-                  <input name="firstName" type="text" required value={formData.firstName} onChange={handleChange} className="mt-1 block w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-white placeholder-zinc-500 focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500 sm:text-sm transition-colors" />
+                  <label className="text-xs font-medium uppercase tracking-widest text-zinc-500 mb-2 block">First Name</label>
+                  <div className="flex items-center rounded-xl border border-white/10 bg-white/[0.03] px-4 focus-within:border-[#2dd4bf]/50 focus-within:bg-white/[0.05] transition-colors">
+                    <input name="firstName" type="text" required value={formData.firstName} onChange={handleChange} className="w-full bg-transparent py-3 px-1 text-sm text-white outline-none placeholder:text-zinc-600" />
+                  </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-zinc-300">Last Name</label>
-                  <input name="lastName" type="text" required value={formData.lastName} onChange={handleChange} className="mt-1 block w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-white placeholder-zinc-500 focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500 sm:text-sm transition-colors" />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-zinc-300">Username</label>
-                <input name="username" type="text" required value={formData.username} onChange={handleChange} className="mt-1 block w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-white placeholder-zinc-500 focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500 sm:text-sm transition-colors" />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-zinc-300">Email address</label>
-                <input name="email" type="email" required value={formData.email} onChange={handleChange} className="mt-1 block w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-white placeholder-zinc-500 focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500 sm:text-sm transition-colors" />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-zinc-300">Password</label>
-                <div className="mt-1 flex items-center rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2">
-                  <input name="password" type={showPassword ? "text" : "password"} required value={formData.password} onChange={handleChange} className="w-full bg-transparent text-white placeholder-zinc-500 outline-none" />
-                  <button type="button" onClick={() => setShowPassword(!showPassword)} className="text-gray-400 hover:text-white transition pl-3">
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
-                <div className="mt-2 flex items-center justify-between text-xs text-gray-400">
-                  <div>{passwordStrength(formData.password).label}</div>
-                  <div className="w-36 h-1 bg-white/6 rounded overflow-hidden">
-                    <div style={{ width: `${(passwordStrength(formData.password).score / 4) * 100}%` }} className="h-1 bg-gradient-to-r from-red-500 via-yellow-400 to-green-400 transition-all" />
+                  <label className="text-xs font-medium uppercase tracking-widest text-zinc-500 mb-2 block">Last Name</label>
+                  <div className="flex items-center rounded-xl border border-white/10 bg-white/[0.03] px-4 focus-within:border-[#2dd4bf]/50 focus-within:bg-white/[0.05] transition-colors">
+                    <input name="lastName" type="text" required value={formData.lastName} onChange={handleChange} className="w-full bg-transparent py-3 px-1 text-sm text-white outline-none placeholder:text-zinc-600" />
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-zinc-300">Confirm Password</label>
-                <div className="mt-1 flex items-center rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2">
-                  <input name="confirmPassword" type={showConfirm ? "text" : "password"} required value={formData.confirmPassword} onChange={handleChange} className="w-full bg-transparent text-white placeholder-zinc-500 outline-none" />
-                  <button type="button" onClick={() => setShowConfirm(!showConfirm)} className="text-gray-400 hover:text-white transition pl-3">
-                    {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
+                <label className="text-xs font-medium uppercase tracking-widest text-zinc-500 mb-2 block">System Username</label>
+                <div className="flex items-center rounded-xl border border-white/10 bg-white/[0.03] px-4 focus-within:border-[#2dd4bf]/50 focus-within:bg-white/[0.05] transition-colors">
+                  <UserIcon size={16} className="text-zinc-500" />
+                  <input name="username" type="text" required value={formData.username} onChange={handleChange} className="w-full bg-transparent py-3.5 px-3 text-sm text-white outline-none placeholder:text-zinc-600" />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-medium uppercase tracking-widest text-zinc-500 mb-2 block">Designation Email</label>
+                <div className="flex items-center rounded-xl border border-white/10 bg-white/[0.03] px-4 focus-within:border-[#2dd4bf]/50 focus-within:bg-white/[0.05] transition-colors">
+                  <Mail size={16} className="text-zinc-500" />
+                  <input name="email" type="email" required value={formData.email} onChange={handleChange} className="w-full bg-transparent py-3.5 px-3 text-sm text-white outline-none placeholder:text-zinc-600" />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-medium uppercase tracking-widest text-zinc-500 mb-2 block">Passcode</label>
+                <div className="flex items-center rounded-xl border border-white/10 bg-white/[0.03] px-4 focus-within:border-[#2dd4bf]/50 focus-within:bg-white/[0.05] transition-colors">
+                  <Lock size={16} className="text-zinc-500" />
+                  <input name="password" type={showPassword ? "text" : "password"} required value={formData.password} onChange={handleChange} className="w-full bg-transparent py-3.5 px-3 text-sm text-white outline-none placeholder:text-zinc-600" />
+                  <button type="button" onClick={() => setShowPassword(!showPassword)} className="text-zinc-500 hover:text-[#2dd4bf] transition">
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+                <div className="mt-2 flex items-center justify-between text-xs text-zinc-500">
+                  <div>{passwordStrength(formData.password).label}</div>
+                  <div className="w-32 h-1 bg-white/10 rounded-full overflow-hidden">
+                    <div style={{ width: `${(passwordStrength(formData.password).score / 4) * 100}%` }} className="h-full bg-[#2dd4bf] transition-all" />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-medium uppercase tracking-widest text-zinc-500 mb-2 block">Confirm Passcode</label>
+                <div className="flex items-center rounded-xl border border-white/10 bg-white/[0.03] px-4 focus-within:border-[#2dd4bf]/50 focus-within:bg-white/[0.05] transition-colors">
+                  <Lock size={16} className="text-zinc-500" />
+                  <input name="confirmPassword" type={showConfirm ? "text" : "password"} required value={formData.confirmPassword} onChange={handleChange} className="w-full bg-transparent py-3.5 px-3 text-sm text-white outline-none placeholder:text-zinc-600" />
+                  <button type="button" onClick={() => setShowConfirm(!showConfirm)} className="text-zinc-500 hover:text-[#2dd4bf] transition">
+                    {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 text-gray-400">
-                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="accent-purple-600" />
-                I agree to the Terms & Conditions
-              </label>
+              <div className="flex items-center text-sm pt-2">
+                <label className="flex items-center gap-2 text-zinc-400 cursor-pointer hover:text-white transition-colors">
+                  <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="accent-[#2dd4bf] w-4 h-4 rounded border-white/10 bg-black/20" />
+                  I accept the operational parameters
+                </label>
+              </div>
 
-              <button type="submit" disabled={isLoading} className="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 focus:ring-offset-zinc-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
-                {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Create Account"}
+              <button type="submit" disabled={isLoading} className="group mt-8 flex w-full items-center justify-center gap-2 rounded-full bg-[#2dd4bf] py-3.5 text-sm font-bold text-[#022c22] shadow-[0_0_20px_rgba(45,212,191,0.2)] transition-all hover:bg-[#14b8a6] hover:shadow-[0_0_30px_rgba(45,212,191,0.4)] disabled:opacity-50">
+                {isLoading ? <><Loader2 className="animate-spin" size={18} /> Initializing...</> : <>Deploy Profile <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" /></>}
               </button>
-
-              <div className="my-6 flex items-center gap-4">
-                <hr className="flex-1 border-white/6" />
-                <div className="text-sm text-gray-400">Or sign up with</div>
-                <hr className="flex-1 border-white/6" />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <button type="button" disabled title="Google sign-up needs OAuth configuration" className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] py-3 text-sm font-medium text-slate-400 opacity-70 cursor-not-allowed"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-xs font-bold text-slate-900">G</span>Google</button>
-                <button type="button" disabled title="Facebook sign-up needs OAuth configuration" className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] py-3 text-sm font-medium text-slate-400 opacity-70 cursor-not-allowed"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1877f2] text-xs font-bold text-white">f</span>Facebook</button>
-              </div>
-              <p className="-mt-1 text-center text-xs text-gray-500">Google and Facebook sign-up will be available after OAuth setup.</p>
-
-              <p className="mt-6 text-center text-gray-400">Already have an account? <Link to="/login" className="font-semibold text-purple-400 hover:text-purple-300">Sign in</Link></p>
             </form>
+
+            <p className="mt-8 text-center text-sm text-zinc-500">
+              Already have an account? <Link to="/login" className="font-semibold text-[#2dd4bf] hover:text-[#14b8a6] transition-colors">Log In</Link>
+            </p>
+            <div className="mt-6 text-center">
+              <Link to="/" className="inline-block text-xs font-medium uppercase tracking-widest text-zinc-500 hover:text-[#2dd4bf] transition-colors border border-white/5 hover:border-[#2dd4bf]/30 rounded-full px-5 py-2.5 bg-white/[0.02] backdrop-blur-md shadow-[0_0_15px_rgba(0,0,0,0.5)] hover:shadow-[0_0_20px_rgba(45,212,191,0.2)]">
+                View Home Page
+              </Link>
+            </div>
           </div>
-        </motion.div>
+        </div>
       </div>
     </div>
   );

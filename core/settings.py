@@ -1,23 +1,23 @@
 import os
 from pathlib import Path
 from datetime import timedelta
+from dotenv import load_dotenv
+load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # QUICK-START DEVELOPMENT SETTINGS
-# SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = 'django-insecure-6an(t142hi!ry+p5v*ky=1q-zv=sd4of#3h+pq$aztsqurv+=5'
-
-# SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+# ✅ FIX 1: Opened up hosts to prevent Django from rejecting WebSocket upgrades
+ALLOWED_HOSTS = ['*']
 
 
 # APPLICATION DEFINITION
 INSTALLED_APPS = [
-    'daphne',  # Realtime engine (Must be first!)
+    'daphne', 
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -37,7 +37,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
-    'corsheaders.middleware.CorsMiddleware',  # Must be as high as possible for CORS preflight requests
+    'corsheaders.middleware.CorsMiddleware',  # Must be as high as possible for CORS
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -84,7 +84,6 @@ DATABASES = {
 
 
 # CUSTOM USER MODEL ARCHITECTURE
-# Explicitly swap the default user model to the custom application extension
 AUTH_USER_MODEL = 'users.CustomUser'
 
 
@@ -120,7 +119,7 @@ REST_FRAMEWORK = {
 }
 
 
-# SIMPLE JWT CONFIGURATIONS (Stateless Auth Lifecycles)
+# SIMPLE JWT CONFIGURATIONS
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(days=7),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=60),
@@ -132,24 +131,21 @@ SIMPLE_JWT = {
 }
 
 
-# CORS ORIGIN CONFIGURATIONS (API Cross-Origin Request Protection)
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",  # React Frontend via Vite
-]
+# ✅ FIX 2: Relaxed CORS to allow the frontend to connect without friction
+CORS_ALLOW_ALL_ORIGINS = True
 
 
-# REDIS CHANNEL LAYER CONFIGURATION (Django Channels Async Orchestration)
-CHANNEL_LAYERS = {
-    'default': {
-        'BACKEND': 'channels_redis.core.RedisChannelLayer',
-        'CONFIG': {
-            "hosts": [('127.0.0.1', 6379)],
-        },
-    },
-}
-
+# ✅ FIX 3: Removed the duplicate dictionary. Using InMemoryLayer for instant local development setup.
 CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels.layers.InMemoryChannelLayer"
     }
 }
+
+# Email configuration
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD')

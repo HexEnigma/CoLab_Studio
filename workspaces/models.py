@@ -80,3 +80,36 @@ class ActiveConnection(models.Model):
 
     def __str__(self):
         return f"{self.user.email} @ {self.connected_at.isoformat()} ({self.channel_name})"
+
+
+class ChatMessage(models.Model):
+    """
+    Permanent ledger for all workspace communications.
+    """
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name='messages')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    text = models.TextField()
+    timestamp = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['timestamp']
+
+    def __str__(self):
+        return f"{self.user.email if self.user else 'Unknown'}: {self.text[:20]}"
+
+
+# ✅ NEW: Activity Log for tracking architectural modifications
+class ActivityLog(models.Model):
+    """
+    Immutable ledger for tracking all architectural modifications.
+    """
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name='activity_logs')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    action = models.CharField(max_length=255)
+    timestamp = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-timestamp']
+
+    def __str__(self):
+        return f"{self.user.email if self.user else 'System'} - {self.action}"
