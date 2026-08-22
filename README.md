@@ -13,7 +13,7 @@ A real-time collaborative spatial environment and system-design workspace. Devel
 *Main dashboard and workspace overview.*
 
 ![Editor Placeholder](screenshots/workspace-editor.png)
-*Real-time workspace editor and schema designer.
+*Real-time workspace editor and schema designer.*
 
 ![Activity Ledger Placeholder](screenshots/activity-ledger.png)
 *Global activity ledger and system notifications.*
