@@ -1,6 +1,8 @@
 from django.db import models
 from django.conf import settings
 
+DEFAULT_SCHEMA_CODE = """-- Start designing your database schema\nCREATE TABLE users (\n  id SERIAL PRIMARY KEY,\n  name VARCHAR(100) NOT NULL,\n  email VARCHAR(255) UNIQUE\n);\n\nCREATE TABLE projects (\n  id SERIAL PRIMARY KEY,\n  owner_id INTEGER NOT NULL,\n  name VARCHAR(150) NOT NULL,\n  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP\n);\n\nALTER TABLE projects\n  ADD CONSTRAINT projects_owner_id_fkey\n  FOREIGN KEY (owner_id) REFERENCES users(id);\n"""
+
 class Workspace(models.Model):
     """
     The core organizational container in CoLab Studio.
@@ -11,7 +13,7 @@ class Workspace(models.Model):
     
     # This will store the raw text from the Monaco Editor
     schema_code = models.TextField(
-        default="Table User {\n  id int [pk]\n  name varchar\n}", 
+        default=DEFAULT_SCHEMA_CODE,
         blank=True
     )
     

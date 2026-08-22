@@ -52,7 +52,7 @@ export default function WorkspaceCard({ workspace, onDelete, onRename }) {
               <div className="absolute right-0 top-10 w-40 rounded-2xl border border-white/10 bg-[#080808]/95 backdrop-blur-3xl shadow-2xl overflow-hidden">
                 <button onClick={(e) => { preventNav(e); setIsMenuOpen(false); setNewName(workspace.name); setShowRenameModal(true); }} className="flex w-full items-center gap-3 px-4 py-3 text-xs font-medium text-zinc-300 transition hover:bg-white/10 hover:text-[#34d399]"><Edit2 size={14} /> Rename</button>
                 <div className="h-px bg-white/5"></div>
-                <button onClick={(e) => { preventNav(e); onDelete(workspace.slug); }} className="flex w-full items-center gap-3 px-4 py-3 text-xs font-medium text-zinc-500 transition hover:bg-red-500/10 hover:text-red-400"><Trash2 size={14} /> Purge</button>
+                <button onClick={(e) => { preventNav(e); onDelete(workspace.slug); }} className="flex w-full items-center gap-3 px-4 py-3 text-xs font-medium text-zinc-500 transition hover:bg-red-500/10 hover:text-red-400"><Trash2 size={14} /> Delete</button>
               </div>
             )}
           </div>

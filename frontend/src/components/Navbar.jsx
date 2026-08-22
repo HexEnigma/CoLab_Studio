@@ -8,6 +8,8 @@ import api from '../services/api';
 
 export default function Navbar({ workspaces = [] }) {
   const [query, setQuery] = useState('');
+  const [availableWorkspaces, setAvailableWorkspaces] = useState(workspaces);
+  const [isSearchingWorkspaces, setIsSearchingWorkspaces] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
   const [activities, setActivities] = useState([]);
@@ -21,11 +23,35 @@ export default function Navbar({ workspaces = [] }) {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
 
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchSearchableWorkspaces = async () => {
+      setIsSearchingWorkspaces(true);
+      try {
+        // This endpoint only returns workspaces the signed-in user belongs to.
+        const response = await api.get('workspaces/');
+        if (isMounted) setAvailableWorkspaces(response.data);
+      } catch (err) {
+        console.error('Workspace search data could not be loaded:', err);
+      } finally {
+        if (isMounted) setIsSearchingWorkspaces(false);
+      }
+    };
+
+    fetchSearchableWorkspaces();
+    return () => { isMounted = false; };
+  }, []);
+
+  useEffect(() => {
+    if (workspaces.length) setAvailableWorkspaces(workspaces);
+  }, [workspaces]);
+
   const term = query.trim().toLowerCase();
   const results = useMemo(() => {
     if (!term) return { workspaces: [] };
-    return { workspaces: workspaces.filter(w => w.name?.toLowerCase().includes(term)).slice(0, 5) };
-  }, [term, workspaces]);
+    return { workspaces: availableWorkspaces.filter(w => w.name?.toLowerCase().includes(term)).slice(0, 5) };
+  }, [term, availableWorkspaces]);
 
   const selectWorkspace = (slug) => { setQuery(''); navigate(`/workspace/${slug}`); };
   
@@ -94,7 +120,18 @@ export default function Navbar({ workspaces = [] }) {
         <div className="relative hidden w-full max-w-md px-5 md:block">
           <div className="flex items-center gap-3 rounded-full bg-white/[0.03] px-4 py-2 text-zinc-400 transition focus-within:bg-white/[0.06] focus-within:ring-1 focus-within:ring-[#2dd4bf]/30">
             <Search size={14} className="shrink-0 opacity-50" />
-            <input ref={inputRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search architecture..." className="w-full bg-transparent text-sm text-zinc-200 outline-none placeholder:text-zinc-600" />
+            <input
+              ref={inputRef}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && results.workspaces[0]) selectWorkspace(results.workspaces[0].slug);
+                if (e.key === 'Escape') setQuery('');
+              }}
+              placeholder="Search your workspaces..."
+              aria-label="Search your workspaces"
+              className="w-full bg-transparent text-sm text-zinc-200 outline-none placeholder:text-zinc-600"
+            />
           </div>
           
           {term && (
@@ -106,6 +143,12 @@ export default function Navbar({ workspaces = [] }) {
                     <ArrowUpRight className="h-4 w-4 text-zinc-600" />
                   </button>
                 ))}
+                {!isSearchingWorkspaces && results.workspaces.length === 0 && (
+                  <p className="px-4 py-3 text-sm text-zinc-500">No workspace found for “{query.trim()}”.</p>
+                )}
+                {isSearchingWorkspaces && (
+                  <p className="px-4 py-3 text-sm text-zinc-500">Loading your workspaces...</p>
+                )}
             </div>
           )}
         </div>

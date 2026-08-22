@@ -5,6 +5,22 @@ import api from "../services/api";
 import { useAuthStore } from "../store/authStore";
 import { Eye, EyeOff, Mail, Lock, ArrowRight, Loader2, User as UserIcon } from "lucide-react";
 
+function getApiErrorMessage(data) {
+  if (!data) return "Unable to create your account. Please try again.";
+
+  if (typeof data === "string") return data;
+  if (typeof data.detail === "string") return data.detail;
+
+  const [field, value] = Object.entries(data)[0] || [];
+  const message = Array.isArray(value) ? value[0] : value;
+
+  if (typeof message === "string") {
+    return field ? `${field}: ${message}` : message;
+  }
+
+  return "Unable to create your account. Please check your details and try again.";
+}
+
 export default function Register() {
   const navigate = useNavigate();
   
@@ -72,11 +88,9 @@ export default function Register() {
       
     } catch (err) {
       if (err.response && err.response.data) {
-        const firstErrorKey = Object.keys(err.response.data)[0];
-        const errorMessage = err.response.data[firstErrorKey][0];
-        setError(`${firstErrorKey}: ${errorMessage}`);
+        setError(getApiErrorMessage(err.response.data));
       } else {
-        setError("Network error. Terminal disconnected.");
+        setError("Network error. Please check your connection and try again.");
       }
     } finally {
       setIsLoading(false);

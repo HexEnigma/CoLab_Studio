@@ -12,9 +12,14 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const token = useAuthStore.getState().accessToken;
+    const isAuthRequest = config.url?.startsWith("auth/");
 
-    if (token) {
+    // Login, registration, and token-refresh endpoints must remain usable even
+    // when local storage contains an expired or malformed JWT.
+    if (token && !isAuthRequest) {
       config.headers.Authorization = `Bearer ${token}`;
+    } else if (isAuthRequest) {
+      delete config.headers.Authorization;
     }
 
     return config;

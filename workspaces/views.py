@@ -22,7 +22,6 @@ class WorkspaceListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         workspace = serializer.save(owner=self.request.user)
-        WorkspaceMember.objects.create(workspace=workspace, user=self.request.user, role='owner')
         ActivityLog.objects.create(workspace=workspace, user=self.request.user, action="created this workspace")
 
 

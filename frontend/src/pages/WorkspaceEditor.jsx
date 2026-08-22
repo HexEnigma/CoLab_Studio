@@ -4,7 +4,7 @@ import {
   ArrowLeft, Code, Cloud, Maximize2, Command, Download, Copy,
   CheckCircle2, X, Wifi, PanelLeft, Database, BookOpen, Users,
   MoreVertical, UserPlus, Shield, Eye, Edit2, Trash2, 
-  MessageSquare, Phone, PhoneOff, Send, Bell
+  MessageSquare, Phone, PhoneOff, Mic, MicOff, Volume2, VolumeX, Send, Bell
 } from "lucide-react";
 import Editor from "@monaco-editor/react";
 import {
@@ -51,7 +51,7 @@ function ToastContainer({ toasts, removeToast }) {
   );
 }
 
-function CanvasControls({ isChatOpen, setIsChatOpen, isInCall, toggleCall }) {
+function CanvasControls({ isChatOpen, setIsChatOpen, isInCall, isMuted, isSpeakerMuted, toggleCall, toggleMute, toggleSpeaker }) {
   const { fitView } = useReactFlow();
   return (
     <div className="absolute bottom-6 right-6 z-50 flex items-center gap-3">
@@ -63,6 +63,24 @@ function CanvasControls({ isChatOpen, setIsChatOpen, isInCall, toggleCall }) {
       >
         <MessageSquare size={18} />
       </button>
+
+      <div className="flex items-center gap-1.5 rounded-full border border-white/10 bg-[#020e11]/90 p-1.5 shadow-2xl backdrop-blur-xl">
+        <button
+          onClick={toggleCall}
+          className={`flex h-9 w-9 items-center justify-center rounded-full transition ${isInCall ? 'bg-red-500/20 text-red-400 hover:bg-red-500/30' : 'bg-[#2dd4bf]/15 text-[#2dd4bf] hover:bg-[#2dd4bf]/25'}`}
+          title={isInCall ? 'Leave voice call' : 'Join voice call'}
+        >
+          {isInCall ? <PhoneOff size={16} /> : <Phone size={16} />}
+        </button>
+        {isInCall && <>
+          <button onClick={toggleMute} className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-300 transition hover:bg-white/10 hover:text-white" title={isMuted ? 'Unmute microphone' : 'Mute microphone'}>
+            {isMuted ? <MicOff size={16} /> : <Mic size={16} />}
+          </button>
+          <button onClick={toggleSpeaker} className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-300 transition hover:bg-white/10 hover:text-white" title={isSpeakerMuted ? 'Turn speaker on' : 'Turn speaker off'}>
+            {isSpeakerMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+          </button>
+        </>}
+      </div>
 
       <div className="flex items-center gap-2 bg-[#020e11]/90 backdrop-blur-xl border border-white/10 p-1.5 rounded-full shadow-2xl">
         <button onClick={() => fitView({ duration: 300 })} className="p-2.5 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white transition-colors">
@@ -100,6 +118,8 @@ function WorkspaceEditorContent() {
   const [chatMessages, setChatMessages] = useState([]);
   const [chatInput, setChatInput] = useState("");
   const [isInCall, setIsInCall] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [isSpeakerMuted, setIsSpeakerMuted] = useState(false);
 
   const isChatOpenRef = useRef(isChatOpen);
   useEffect(() => {
@@ -126,6 +146,10 @@ function WorkspaceEditorContent() {
   const wsRef = useRef(null);
   const lastDragTimeRef = useRef(0);
   const chatScrollRef = useRef(null);
+  const localStreamRef = useRef(null);
+  const peerConnectionRef = useRef(null);
+  const remoteAudioRef = useRef(null);
+  const isInCallRef = useRef(false);
   const { fitView, setCenter } = useReactFlow();
 
   const addToast = useCallback((title, message = "") => {
@@ -135,6 +159,10 @@ function WorkspaceEditorContent() {
   }, []);
 
   const removeToast = (id) => setToasts((prev) => prev.filter((t) => t.id !== id));
+
+  useEffect(() => {
+    isInCallRef.current = isInCall;
+  }, [isInCall]);
 
   const handleRoleChange = async (memberId, newRole) => {
     try {
@@ -239,16 +267,111 @@ function WorkspaceEditorContent() {
     setChatInput("");
   };
 
-  const toggleVoiceCall = () => {
-    if (isInCall) {
-      setIsInCall(false);
-      addToast("Voice channel disconnected.");
-      if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send(JSON.stringify({ type: 'rtc_signal', payload: { action: 'leave' } }));
-    } else {
-      setIsInCall(true);
-      addToast("Joined voice channel", "Transmitting live audio...");
-      if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send(JSON.stringify({ type: 'notification', payload: { title: "Voice Call Started", message: `${user?.username || user?.name || user?.email || 'A member'} started a voice chat.` } }));
+  const sendVoiceSignal = (type, payload = {}) => {
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type, payload }));
     }
+  };
+
+  const closePeerConnection = () => {
+    peerConnectionRef.current?.close();
+    peerConnectionRef.current = null;
+    if (remoteAudioRef.current) remoteAudioRef.current.srcObject = null;
+  };
+
+  const createPeerConnection = () => {
+    if (peerConnectionRef.current) return peerConnectionRef.current;
+
+    const connection = new RTCPeerConnection({
+      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+    });
+    localStreamRef.current?.getTracks().forEach((track) => connection.addTrack(track, localStreamRef.current));
+    connection.onicecandidate = ({ candidate }) => {
+      if (candidate) sendVoiceSignal('voice_ice', { candidate: candidate.toJSON() });
+    };
+    connection.ontrack = ({ streams }) => {
+      if (remoteAudioRef.current && streams[0]) {
+        remoteAudioRef.current.srcObject = streams[0];
+        remoteAudioRef.current.play().catch(() => addToast('Speaker blocked', 'Click the speaker button to allow playback.'));
+      }
+    };
+    connection.onconnectionstatechange = () => {
+      if (connection.connectionState === 'failed') addToast('Voice connection failed', 'Please leave and join the call again.');
+    };
+    peerConnectionRef.current = connection;
+    return connection;
+  };
+
+  const handleVoiceSignal = async (data) => {
+    try {
+      const payload = data.payload || {};
+      if (data.type === 'voice_join') {
+        if (!isInCallRef.current || peerConnectionRef.current) return;
+        const connection = createPeerConnection();
+        const offer = await connection.createOffer();
+        await connection.setLocalDescription(offer);
+        sendVoiceSignal('voice_offer', { offer });
+      } else if (data.type === 'voice_offer') {
+        if (!isInCallRef.current) return;
+        const connection = createPeerConnection();
+        await connection.setRemoteDescription(payload.offer);
+        const answer = await connection.createAnswer();
+        await connection.setLocalDescription(answer);
+        sendVoiceSignal('voice_answer', { answer });
+      } else if (data.type === 'voice_answer' && peerConnectionRef.current) {
+        await peerConnectionRef.current.setRemoteDescription(payload.answer);
+      } else if (data.type === 'voice_ice' && peerConnectionRef.current && payload.candidate) {
+        await peerConnectionRef.current.addIceCandidate(payload.candidate);
+      } else if (data.type === 'voice_leave') {
+        closePeerConnection();
+        addToast('Participant left the voice call.');
+      }
+    } catch (error) {
+      console.error('Voice signaling error:', error);
+      addToast('Voice connection error', 'Please leave and join the call again.');
+    }
+  };
+
+  const leaveVoiceCall = (notify = true) => {
+    sendVoiceSignal('voice_leave');
+    closePeerConnection();
+    localStreamRef.current?.getTracks().forEach((track) => track.stop());
+    localStreamRef.current = null;
+    setIsInCall(false);
+    setIsMuted(false);
+    setIsSpeakerMuted(false);
+    if (notify) addToast('Voice channel disconnected.');
+  };
+
+  const toggleVoiceCall = async () => {
+    if (isInCallRef.current) return leaveVoiceCall();
+    if (!navigator.mediaDevices?.getUserMedia) {
+      addToast('Voice is unavailable', 'This browser does not support microphone access.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      localStreamRef.current = stream;
+      setIsInCall(true);
+      setIsMuted(false);
+      addToast('Voice channel joined', 'Waiting for another participant to join.');
+      sendVoiceSignal('voice_join');
+    } catch (error) {
+      console.error('Microphone access error:', error);
+      addToast('Microphone permission denied', 'Allow microphone access, then try joining again.');
+    }
+  };
+
+  const toggleMute = () => {
+    const nextMuted = !isMuted;
+    localStreamRef.current?.getAudioTracks().forEach((track) => { track.enabled = !nextMuted; });
+    setIsMuted(nextMuted);
+  };
+
+  const toggleSpeaker = () => {
+    const nextMuted = !isSpeakerMuted;
+    if (remoteAudioRef.current) remoteAudioRef.current.muted = nextMuted;
+    setIsSpeakerMuted(nextMuted);
   };
 
   useEffect(() => {
@@ -297,6 +420,11 @@ function WorkspaceEditorContent() {
         addToast(data.payload.title, data.payload.message);
       }
 
+      if (data.type.startsWith('voice_')) {
+        handleVoiceSignal(data);
+        return;
+      }
+
       if (data.type === 'schema_update' && data.payload.code !== code) {
         setCode(data.payload.code);
         const { tables, relationships, error } = parsePostgreSQL(data.payload.code);
@@ -307,7 +435,7 @@ function WorkspaceEditorContent() {
     };
 
     ws.onclose = () => setIsConnected(false);
-    return () => { ws.close(); };
+    return () => { leaveVoiceCall(false); ws.close(); };
   }, [slug, user, token]);
 
   const onConnect = (params) => setEdges((eds) => addEdge(params, eds));
@@ -400,6 +528,7 @@ function WorkspaceEditorContent() {
     <div className="w-screen h-screen bg-[#020e11] text-zinc-200 font-sans selection:bg-[#2dd4bf]/30 flex flex-col overflow-hidden">
       
       <ToastContainer toasts={toasts} removeToast={removeToast} />
+      <audio ref={remoteAudioRef} autoPlay playsInline className="hidden" aria-hidden="true" />
 
       <header className="h-14 border-b border-white/5 bg-[#020e11]/80 backdrop-blur-2xl flex items-center justify-between px-6 shrink-0 z-10 shadow-xl">
         <div className="flex items-center gap-4">
@@ -506,7 +635,16 @@ function WorkspaceEditorContent() {
           <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={handleNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onNodeDrag={onNodeDrag} colorMode="dark" fitView maxZoom={1.5} minZoom={0.2} panActivationKeyCode="Alt" nodesDraggable={currentUserRole !== 'viewer'} nodesConnectable={currentUserRole !== 'viewer'}>
             <Background variant="dots" gap={24} size={2} color="rgba(45,212,191,0.15)" />
             <Controls className="fill-white text-black !bg-[#020e11] !border-white/10 !shadow-none [&>button]:border-b [&>button]:border-white/5 [&>button]:text-zinc-400 hover:[&>button]:bg-white/5 hover:[&>button]:text-white rounded-xl overflow-hidden" />
-            <CanvasControls isChatOpen={isChatOpen} setIsChatOpen={setIsChatOpen} isInCall={isInCall} toggleCall={toggleVoiceCall} />
+            <CanvasControls
+              isChatOpen={isChatOpen}
+              setIsChatOpen={setIsChatOpen}
+              isInCall={isInCall}
+              isMuted={isMuted}
+              isSpeakerMuted={isSpeakerMuted}
+              toggleCall={toggleVoiceCall}
+              toggleMute={toggleMute}
+              toggleSpeaker={toggleSpeaker}
+            />
           </ReactFlow>
 
           <div className={`absolute top-4 right-4 bottom-24 w-80 bg-[#020e11]/95 backdrop-blur-3xl border border-white/10 rounded-3xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] flex flex-col transition-all duration-500 ease-out transform ${isChatOpen ? 'translate-x-0 opacity-100' : 'translate-x-[120%] opacity-0 pointer-events-none'}`}>
