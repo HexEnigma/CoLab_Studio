@@ -1,8 +1,15 @@
 import axios from "axios";
 import { useAuthStore } from "../store/authStore";
 
+// In dev, VITE_API_URL is unset and the relative path "/api/v1/" goes
+// through the Vite dev proxy (vite.config.js -> localhost:8000).
+// In production, VITE_API_URL points at the Render backend origin.
+const API_BASE_URL = import.meta.env.VITE_API_URL
+  ? `${import.meta.env.VITE_API_URL}/api/v1/`
+  : "/api/v1/";
+
 const api = axios.create({
-  baseURL: "/api/v1/",
+  baseURL: API_BASE_URL,
   headers: {
     "Content-Type": "application/json",
   },

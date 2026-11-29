@@ -391,7 +391,7 @@ function WorkspaceEditorContent() {
     fetchWorkspace();
 
     if (!token) return;
-    const wsUrl = `ws://localhost:8000/ws/workspaces/${slug}/?token=${token}`;
+    const wsUrl = `${import.meta.env.VITE_WS_URL || "ws://localhost:8000"}/ws/workspaces/${slug}/?token=${token}`;
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
 

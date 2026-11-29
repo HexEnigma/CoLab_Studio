@@ -31,7 +31,7 @@ export default function WorkspaceDocumentation() {
 
     if (!token) return;
 
-    ws.current = new WebSocket(`ws://localhost:8000/ws/workspaces/${slug}/?token=${token}`);
+    ws.current = new WebSocket(`${import.meta.env.VITE_WS_URL || "ws://localhost:8000"}/ws/workspaces/${slug}/?token=${token}`);
     ws.current.onmessage = (event) => {
       const data = JSON.parse(event.data);
       if (data.type === 'doc_update') setDoc(data.documentation);
