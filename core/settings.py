@@ -1,44 +1,49 @@
 import os
 from pathlib import Path
 from datetime import timedelta
+import dj_database_url
 from dotenv import load_dotenv
+
 load_dotenv()
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# QUICK-START DEVELOPMENT SETTINGS
-SECRET_KEY = 'django-insecure-6an(t142hi!ry+p5v*ky=1q-zv=sd4of#3h+pq$aztsqurv+=5'
-DEBUG = True
+# ---------------------------------------------------------
+# SECURITY (driven entirely by environment variables)
+# ---------------------------------------------------------
+SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-dev-only-change-me')
+DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
 
-# ✅ FIX 1: Opened up hosts to prevent Django from rejecting WebSocket upgrades
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = [
+    h.strip() for h in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
+    if h.strip()
+]
 
-
+# ---------------------------------------------------------
 # APPLICATION DEFINITION
+# ---------------------------------------------------------
 INSTALLED_APPS = [
-    'daphne', 
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    
-    # Third-Party Packages
+
     'rest_framework',
     'rest_framework_simplejwt',
     'corsheaders',
     'channels',
-    
-    # Local Core Apps
+
     'users.apps.UsersConfig',
     'workspaces.apps.WorkspacesConfig',
 ]
 
 MIDDLEWARE = [
-    'corsheaders.middleware.CorsMiddleware',  # Must be as high as possible for CORS
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -65,29 +70,24 @@ TEMPLATES = [
     },
 ]
 
-# Server routing targets
 ASGI_APPLICATION = 'core.asgi.application'
 WSGI_APPLICATION = 'core.wsgi.application'
 
-
-# DATABASE CONFIGURATION (PostgreSQL)
+# ---------------------------------------------------------
+# DATABASE
+# - Production (Render): DATABASE_URL points to Neon Postgres
+# - Local dev: falls back to your existing local Postgres
+# ---------------------------------------------------------
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'core_db',
-        'USER': 'postgres',
-        'PASSWORD': 'hmr123',
-        'HOST': 'localhost',
-        'PORT': '5432',
-    }
+    'default': dj_database_url.config(
+        default='postgres://postgres:hmr123@localhost:5432/core_db',
+        conn_max_age=600,
+        ssl_require=not DEBUG,
+    )
 }
 
-
-# CUSTOM USER MODEL ARCHITECTURE
 AUTH_USER_MODEL = 'users.CustomUser'
 
-
-# PASSWORD VALIDATION
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
@@ -95,20 +95,32 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 
-
-# INTERNATIONALIZATION
 LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'UTC'
 USE_I18N = True
 USE_TZ = True
 
+# ---------------------------------------------------------
+# STATIC FILES (WhiteNoise serves these in production)
+# ---------------------------------------------------------
+STATIC_URL = '/static/'
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
-# STATIC FILES (CSS, JavaScript, Images)
-STATIC_URL = 'static/'
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+    },
+}
+
+WHITENOISE_MANIFEST_STRICT = False
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-
-# DJANGO REST FRAMEWORK CONFIGURATION
+# ---------------------------------------------------------
+# REST FRAMEWORK
+# ---------------------------------------------------------
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
@@ -118,8 +130,9 @@ REST_FRAMEWORK = {
     ),
 }
 
-
-# SIMPLE JWT CONFIGURATIONS
+# ---------------------------------------------------------
+# SIMPLE JWT
+# ---------------------------------------------------------
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(days=7),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=60),
@@ -130,19 +143,44 @@ SIMPLE_JWT = {
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
+# ---------------------------------------------------------
+# CORS / CSRF
+# - Debug mode: allow all origins (same as before)
+# - Production: strict allowlist from env var
+# ---------------------------------------------------------
+CORS_ALLOWED_ORIGINS = [
+    o.strip() for o in os.getenv('CORS_ALLOWED_ORIGINS', '').split(',') if o.strip()
+]
+CORS_ALLOW_ALL_ORIGINS = DEBUG
 
-# ✅ FIX 2: Relaxed CORS to allow the frontend to connect without friction
-CORS_ALLOW_ALL_ORIGINS = True
+CSRF_TRUSTED_ORIGINS = [
+    o.strip() for o in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()
+]
 
-
-# ✅ FIX 3: Removed the duplicate dictionary. Using InMemoryLayer for instant local development setup.
-CHANNEL_LAYERS = {
-    "default": {
-        "BACKEND": "channels.layers.InMemoryChannelLayer"
+# ---------------------------------------------------------
+# CHANNELS
+# - Production: Redis (Upstash) via REDIS_URL
+# - Local dev: InMemoryChannelLayer (no Redis needed on your PC)
+# ---------------------------------------------------------
+if os.getenv('REDIS_URL'):
+    CHANNEL_LAYERS = {
+        'default': {
+            'BACKEND': 'channels_redis.core.RedisChannelLayer',
+            'CONFIG': {
+                'hosts': [os.getenv('REDIS_URL')],
+            },
+        },
     }
-}
+else:
+    CHANNEL_LAYERS = {
+        'default': {
+            'BACKEND': 'channels.layers.InMemoryChannelLayer',
+        },
+    }
 
-# Email configuration
+# ---------------------------------------------------------
+# EMAIL
+# ---------------------------------------------------------
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
