@@ -187,3 +187,18 @@ EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD')
+
+# ---------------------------------------------------------
+# PRODUCTION HARDENING (Render + Neon + Upstash)
+# Active only when DEBUG=False. Local dev unaffected.
+# ---------------------------------------------------------
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    USE_X_FORWARDED_HOST = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # Render terminates TLS, so leaving this False avoids redirect loops
+    SECURE_SSL_REDIRECT = os.getenv('SECURE_SSL_REDIRECT', 'False').lower() == 'true'
+
+# Serve the built Vite SPA bundle (copied to /app/frontend_dist in the image)
+WHITENOISE_ROOT = BASE_DIR / 'frontend_dist'

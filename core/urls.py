@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, re_path
 from users.views import (
     UserRegistrationView,
     PasswordResetRequestView,
@@ -41,4 +41,19 @@ urlpatterns = [
     path('api/v1/workspaces/<slug:slug>/members/<int:user_id>/', WorkspaceMemberManagerView.as_view(), name='workspace-members-manage'),
     
     path('api/v1/presence/', PresenceStatsView.as_view(), name='presence-stats'),
+]
+# ---------------------------------------------------------
+# Health check + SPA catch-all (must remain last)
+# ---------------------------------------------------------
+from core.views import healthz, serve_spa
+
+urlpatterns += [
+    path('healthz/', healthz, name='healthz'),
+    # Serve the React SPA for any unmatched path, but never intercept
+    # API, admin, static, media, websocket, healthz, or Vite's /assets/.
+    re_path(
+        r'^(?!api/|admin/|static/|media/|ws/|healthz/|assets/).*$',
+        serve_spa,
+        name='spa',
+    ),
 ]

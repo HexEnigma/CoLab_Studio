@@ -130,7 +130,7 @@ function WorkspaceEditorContent() {
   const myRecord = members.find(m => user && (String(m.user) === String(currentUserId) || m.email === user.email));
   const currentUserRole = myRecord ? myRecord.role : 'owner';
   
-  // ✅ Pull the exact name from your workspace member record so it matches the database perfectly
+  // âœ… Pull the exact name from your workspace member record so it matches the database perfectly
   const currentDisplayName = myRecord?.name || user?.username || user?.name || user?.email || 'Architect';
 
   const [isConnected, setIsConnected] = useState(false);
@@ -250,7 +250,7 @@ function WorkspaceEditorContent() {
     saveTimeoutRef.current = setTimeout(() => forceSave(newCode), 1200);
   };
 
-  // ✅ Updated sendChatMessage to include email and use currentDisplayName
+  // âœ… Updated sendChatMessage to include email and use currentDisplayName
   const sendChatMessage = (e) => {
     e.preventDefault();
     if (!chatInput.trim() || wsRef.current?.readyState !== WebSocket.OPEN) return;
@@ -391,7 +391,7 @@ function WorkspaceEditorContent() {
     fetchWorkspace();
 
     if (!token) return;
-    const wsUrl = `${import.meta.env.VITE_WS_URL || "ws://localhost:8000"}/ws/workspaces/${slug}/?token=${token}`;
+    const wsUrl = `${import.meta.env.VITE_WS_URL || (import.meta.env.DEV ? "ws://localhost:8000" : `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`)}/ws/workspaces/${slug}/?token=${token}`;
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
 
@@ -620,7 +620,7 @@ function WorkspaceEditorContent() {
         {showEditor && (
           <div style={{ width: editorWidth }} className="border-r border-white/5 flex flex-col bg-[#01080a] shrink-0 h-full shadow-2xl z-20 relative">
             <div className="h-12 border-b border-white/5 flex items-center justify-between px-5 text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
-              <span className="flex items-center gap-2 text-zinc-400"><Code size={12} /> Schema {isEditorLocked && <span className="ml-2 text-red-400 text-[10px] font-medium flex items-center gap-1">🔒 Locked</span>}</span>
+              <span className="flex items-center gap-2 text-zinc-400"><Code size={12} /> Schema {isEditorLocked && <span className="ml-2 text-red-400 text-[10px] font-medium flex items-center gap-1">ðŸ”’ Locked</span>}</span>
             </div>
             <div className="flex-1 w-full overflow-hidden pt-3">
               <Editor height="100%" width="100%" theme="vs-dark" defaultLanguage="sql" value={code} onChange={handleCodeChange} onMount={handleEditorMount} options={{ fontSize: 13, minimap: { enabled: false }, wordWrap: "on", lineNumbers: "on", folding: true, padding: { top: 8, bottom: 8 }, readOnly: isEditorLocked || currentUserRole === 'viewer' }} />
@@ -660,7 +660,7 @@ function WorkspaceEditorContent() {
                   <p className="text-sm text-zinc-500">No communications yet. Start the broadcast.</p>
                 </div>
               ) : (
-                // ✅ FIXED: Use email to guarantee alignment, fallback to display name if email missing
+                // âœ… FIXED: Use email to guarantee alignment, fallback to display name if email missing
                 chatMessages.map((msg, idx) => {
                   const isMe = msg.email ? msg.email === user?.email : msg.user === currentDisplayName;
                   return (

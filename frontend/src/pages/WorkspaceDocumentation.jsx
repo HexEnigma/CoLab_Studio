@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Edit3, Eye, CheckCircle, Loader2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm'; // ✅ ADDED THIS PLUGIN
+import remarkGfm from 'remark-gfm'; // âœ… ADDED THIS PLUGIN
 import api from '../services/api';
 import { useAuthStore } from '../store/authStore';
 
@@ -16,7 +16,7 @@ export default function WorkspaceDocumentation() {
   const saveTimeoutRef = useRef(null);
 
   // DEMO MARKDOWN STRING FOR GITHUB-STYLE RENDER TESTING
-  const demoMarkdown = `# 🛰️ System Architecture Overview\n\nThis document outlines the core structural logic for the current environment.\n\n## 1. Core Stack\n* **Frontend**: React + Vite (Glassmorphic UI)\n* **Backend**: Django Channels (ASGI)\n* **Database**: PostgreSQL\n\n## 2. Infrastructure Status\n\n| Component | Protocol | Status | Priority |\n| :--- | :--- | :--- | :--- |\n| **Chat Engine** | WebSocket | 🟢 Stable | High |\n| **Database Sync** | REST API | 🟢 Stable | Critical |\n| **Voice Comms** | WebRTC | 🟡 Pending | Medium |\n\n### Authentication Flow Code\n\`\`\`python\n@database_sync_to_async\ndef get_workspace_role_sync(user, slug):\n    if not user or not user.is_authenticated:\n        return None\n    # Strict RBAC Enforcement\n    return WorkspaceMember.objects.get(workspace__slug=slug, user=user).role\n\`\`\`\n\n### Deployment Checklist\n- [x] Secure WebSocket headers\n- [x] Establish deep-space UI aesthetic\n- [ ] Configure WebRTC STUN/TURN servers`;
+  const demoMarkdown = `# ðŸ›°ï¸ System Architecture Overview\n\nThis document outlines the core structural logic for the current environment.\n\n## 1. Core Stack\n* **Frontend**: React + Vite (Glassmorphic UI)\n* **Backend**: Django Channels (ASGI)\n* **Database**: PostgreSQL\n\n## 2. Infrastructure Status\n\n| Component | Protocol | Status | Priority |\n| :--- | :--- | :--- | :--- |\n| **Chat Engine** | WebSocket | ðŸŸ¢ Stable | High |\n| **Database Sync** | REST API | ðŸŸ¢ Stable | Critical |\n| **Voice Comms** | WebRTC | ðŸŸ¡ Pending | Medium |\n\n### Authentication Flow Code\n\`\`\`python\n@database_sync_to_async\ndef get_workspace_role_sync(user, slug):\n    if not user or not user.is_authenticated:\n        return None\n    # Strict RBAC Enforcement\n    return WorkspaceMember.objects.get(workspace__slug=slug, user=user).role\n\`\`\`\n\n### Deployment Checklist\n- [x] Secure WebSocket headers\n- [x] Establish deep-space UI aesthetic\n- [ ] Configure WebRTC STUN/TURN servers`;
 
   useEffect(() => {
     let isMounted = true;
@@ -31,7 +31,7 @@ export default function WorkspaceDocumentation() {
 
     if (!token) return;
 
-    ws.current = new WebSocket(`${import.meta.env.VITE_WS_URL || "ws://localhost:8000"}/ws/workspaces/${slug}/?token=${token}`);
+    ws.current = new WebSocket(`${import.meta.env.VITE_WS_URL || (import.meta.env.DEV ? "ws://localhost:8000" : `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`)}/ws/workspaces/${slug}/?token=${token}`);
     ws.current.onmessage = (event) => {
       const data = JSON.parse(event.data);
       if (data.type === 'doc_update') setDoc(data.documentation);

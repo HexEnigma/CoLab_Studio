@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.sqlite3
+venv/
+.venv/
+
+# Env (secrets must never enter the build context)
+.env
+.env.*
+
+# Node
+node_modules/
+npm-debug.log*
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.*
+
+# Build artifacts
+staticfiles/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.code-workspace
+
+# CI / VS Code extension debris
+.github/
+
+# Docs / screenshots (not needed at runtime)
+README.md
+frontend/README.md
+screenshots/
+
+# Files removed / superseded by the Docker pipeline
+render.yaml
+build.sh
+frontend/vercel.json
